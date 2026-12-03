@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.5.7';
+const APP_VERSION='v1.5.8';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -193,8 +193,8 @@ const INST_RE=/\(할부 (\d+)\/(\d+)\)\s*$/;
 const isInst=x=>INST_RE.test(x.memo||'');
 const isFx=x=>!!x.fixed_id;   // 할부 자동 기록도 고정지출에 포함
 const INST_ANY=/\(할부 /;
-const isInstF=f=>!!(f&&(f.inst_n||f.sub==='할부'));   // 할부 항목(앱 할부 + 세부가 '할부'인 고정, 예: 포르쉐 파이낸셜)
-const isInstTx=x=>INST_ANY.test(x.memo||'')||x.sub==='할부';
+const isInstF=f=>!!(f&&f.inst_n);   // 할부 = 입력창에서 '할부'로 넣은 것만. '언제까지 매달 반복'은 고정지출
+const isInstTx=x=>INST_ANY.test(x.memo||'');
 // 앞으로 나갈 할부 (결제일이 아직 안 지난 회차 전부) — 달별로 묶음
 function instPlan(){const t=new Date(),g={};
  fixeds.filter(f=>isInstF(f)&&f.active).forEach(f=>{const [y,m]=f.start_month.split('-').map(Number),N=instProg(f).n;
@@ -582,9 +582,9 @@ function openTx(o){const ed=o.tx;let kind=ed?ed.kind:o.kind||kindSel,cat=ed?ed.c
    ...(inst>1?[seg,h('div',{class:'instinfo'},
     h('div',{class:'r'},h('span',{},`${a.getMonth()+1}월 기록 (${instNo}회차)`),h('b',{},A?won(now):'금액을 입력하세요')),
     A?h('div',{class:'r'},h('span',{},`결제 총액`),h('span',{},won(T))):'',
-    A&&left>0?h('div',{class:'r'},h('span',{},`남은 ${left}회 · 매달 ${a.getDate()}일 자동`),h('span',{},`${won(per)}씩 · ~${String(last.getFullYear()).slice(2)}.${last.getMonth()+1}`)):'',
+    A&&left>0?h('div',{class:'r'},h('span',{},`남은 ${left}회 · 매달 말일 자동`),h('span',{},`${won(per)}씩 · ~${String(last.getFullYear()).slice(2)}.${last.getMonth()+1}`)):'',
     h('div',{class:'r'},h('span',{},'메모'),h('span',{},`${baseMemo()||C(cat).name} (할부 ${instNo}/${inst})`)))]:[]))};
- const left0=()=>inst-instNo>0?`남은 ${inst-instNo}회는 다음 달부터 매달 자동으로 기록돼요.`:'';
+ const left0=()=>inst-instNo>0?`남은 ${inst-instNo}회는 다음 달부터 매달 말일에 자동으로 기록돼요.`:'';
  drawHead();drawCats();drawSub();drawMemo();drawDate();drawInst();
  const kindSw=ed?h('div',{class:'seg',style:'margin:0 0 6px'},['out','in'].map(k=>h('button',{class:k===kind?'a '+(k==='out'?'o':'i'):'',onclick:()=>{if(k===kind)return;kind=k;if(C(cat).kind!==k)cat=(visCats(k)[0]||{}).id;openTxRedraw()}},k==='out'?'💸 지출':'💰 수입'))):null;
  function openTxRedraw(){closeSheet();openTx({tx:{...ed,kind,cat,sub,memo,amount:ap.get(),at:at.toISOString()}})}
