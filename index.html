@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.5';
+const APP_VERSION='v1.5.1';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -488,7 +488,9 @@ function openDay(d){const k=dKey(d),arr=txs.filter(x=>dKey(x.at)===k).sort((a,b)
 function memoSuggest(cat){const cnt={};txs.filter(x=>x.cat===cat&&x.memo).forEach(x=>cnt[x.memo]=(cnt[x.memo]||0)+1);return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8)}
 function openTx(o){const ed=o.tx;let kind=ed?ed.kind:o.kind||kindSel,cat=ed?ed.cat:o.cat||(visCats(kind)[0]||{}).id,memo=ed?ed.memo||'':'',sub=ed?ed.sub||'':'';
  let at=ed?new Date(ed.at):o.date&&dKey(o.date)!==dKey(new Date())?new Date(o.date.getFullYear(),o.date.getMonth(),o.date.getDate(),12):new Date();
- let inst=1;const instBox=h('div',{});
+ let inst=1,instNo=1,instMode='total';const instBox=h('div',{});
+ const baseMemo=()=>(memo||'').replace(INST_RE,'').trim();
+ const mIm=ed&&!ed.fixed_id&&INST_RE.exec(ed.memo||'');
  const ap=amountPad(ed?+ed.amount:0,()=>drawInst&&drawInst());
  const head=h('div',{});const catRow=h('div',{class:'hs'});const subRow=h('div',{});const memoBox=h('div',{});const dateBox=h('div',{class:'drow'});
  const drawHead=()=>{const c=C(cat);head.replaceChildren(h('span',{style:`color:${kind==='out'?'var(--out)':'var(--in)'}`},kind==='out'?'지출':'수입'),' · ',c.emoji+' '+c.name+(sub?' · '+sub:''))};
@@ -502,18 +504,22 @@ function openTx(o){const ed=o.tx;let kind=ed?ed.kind:o.kind||kindSel,cat=ed?ed.c
   dateBox.replaceChildren(...[0,1,2].map(n=>{const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-n);return h('button',{class:'chip'+(dKey(d)===k?' on':''),onclick:()=>setDate(d)},['오늘','어제','그제'][n])}),di)};
  const setDate=d=>{if(ed&&dKey(d)===dKey(ed.at))at=new Date(ed.at);else if(dKey(d)===dKey(new Date()))at=new Date();else at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);drawDate();drawInst&&drawInst()};
  // 💳 할부: 새 지출 기록에서만 (총액 입력 → 이번 달 납부액만 기록, 남은 회차는 매달 자동)
- var drawInst=()=>{if(ed||kind!=='out'||!remote()){instBox.replaceChildren();return}
+ var drawInst=()=>{if((ed&&ed.fixed_id)||kind!=='out'||!remote()){instBox.replaceChildren();return}
   const P=[1,2,3,6,10,12,24],other=!P.includes(inst);
-  const sel=h('select',{class:'instsel'+(other?' on':''),onchange:e=>{inst=+e.target.value;drawInst()}},
+  const pick=n=>{inst=n;if(instNo>inst)instNo=1;drawInst()};
+  const sel=h('select',{class:'instsel'+(other?' on':''),onchange:e=>pick(+e.target.value)},
    h('option',{value:'',disabled:true,selected:!other},'기타 ▾'),...Array.from({length:59},(_,i)=>i+2).map(n=>h('option',{value:n,selected:other&&n===inst},n+'개월')));
   if(other)sel.style.borderColor='var(--acc,#FFD54A)';
-  const T=ap.get(),per=Math.floor(T/inst),first=T-per*(inst-1),a=new Date(at);
-  const last=new Date(a.getFullYear(),a.getMonth()+inst-1,1);
-  instBox.replaceChildren(h('div',{class:'sublbl'},'💳 할부'),h('div',{class:'chips',style:'margin:0 0 4px'},...P.map(n=>h('button',{class:'chip sub'+(n===inst?' on':''),onclick:()=>{inst=n;drawInst()}},n===1?'일시불':n+'개월')),sel),
-   inst>1?h('div',{class:'instinfo'},
-    h('div',{class:'r'},h('span',{},`이번 달(${a.getMonth()+1}월) 기록`),h('b',{},T?won(first):'금액을 입력하세요')),
-    T?h('div',{class:'r'},h('span',{},`남은 ${inst-1}회 · 매달 ${a.getDate()}일 자동`),h('span',{},`${won(per)}씩 · ~${String(last.getFullYear()).slice(2)}.${last.getMonth()+1}`)):null,
-    h('div',{class:'r'},h('span',{},'메모'),h('span',{},`${memo||C(cat).name} (할부 1/${inst})`))):null)};
+  const A=ap.get(),T=instMode==='per'?A*inst:A,per=Math.floor(T/inst),first=T-per*(inst-1),now=instNo===1?first:per,a=new Date(at);
+  const left=inst-instNo,last=new Date(a.getFullYear(),a.getMonth()+left,1);
+  const seg=h('div',{class:'chips',style:'margin:0 0 6px'},[['total','입력 금액 = 결제 총액'],['per','= 매달 내는 금액']].map(([k,t])=>h('button',{class:'chip sub'+(instMode===k?' on':''),onclick:()=>{instMode=k;drawInst()}},t)));
+  instBox.replaceChildren(h('div',{class:'sublbl'},ed?'💳 할부로 바꾸기':'💳 할부'),h('div',{class:'chips',style:'margin:0 0 4px'},...P.map(n=>h('button',{class:'chip sub'+(n===inst?' on':''),onclick:()=>pick(n)},n===1?(ed?'그대로':'일시불'):n+'개월')),sel),
+   ...(inst>1?[seg,h('div',{class:'instinfo'},
+    h('div',{class:'r'},h('span',{},`${a.getMonth()+1}월 기록 (${instNo}회차)`),h('b',{},A?won(now):'금액을 입력하세요')),
+    A?h('div',{class:'r'},h('span',{},`결제 총액`),h('span',{},won(T))):'',
+    A&&left>0?h('div',{class:'r'},h('span',{},`남은 ${left}회 · 매달 ${a.getDate()}일 자동`),h('span',{},`${won(per)}씩 · ~${String(last.getFullYear()).slice(2)}.${last.getMonth()+1}`)):'',
+    h('div',{class:'r'},h('span',{},'메모'),h('span',{},`${baseMemo()||C(cat).name} (할부 ${instNo}/${inst})`)))]:[]))};
+ const left0=()=>inst-instNo>0?`남은 ${inst-instNo}회는 다음 달부터 매달 자동으로 기록돼요.`:'';
  drawHead();drawCats();drawSub();drawMemo();drawDate();drawInst();
  const kindSw=ed?h('div',{class:'seg',style:'margin:0 0 6px'},['out','in'].map(k=>h('button',{class:k===kind?'a '+(k==='out'?'o':'i'):'',onclick:()=>{if(k===kind)return;kind=k;if(C(cat).kind!==k)cat=(visCats(k)[0]||{}).id;openTxRedraw()}},k==='out'?'💸 지출':'💰 수입'))):null;
  function openTxRedraw(){closeSheet();openTx({tx:{...ed,kind,cat,sub,memo,amount:ap.get(),at:at.toISOString()}})}
@@ -524,8 +530,10 @@ function openTx(o){const ed=o.tx;let kind=ed?ed.kind:o.kind||kindSel,cat=ed?ed.c
    if(f&&changed){const sc=await choose(f.inst_n?'💳 할부 금액 변경을 어떻게 적용할까요?':'🔁 고정지출 변경을 어떻게 적용할까요?',[['only',`${new Date(ed.at).getMonth()+1}월만 바꾸기`,'다음 달부터는 원래대로'],['from','이번 달부터 계속','앞으로 매달 이렇게 기록']]);if(!sc)return;
     if(sc==='from'&&sameM(new Date(ed.at),new Date())){try{await rpc('save_fixed',{p_code:dev.code,p_id:f.id,p_kind:kind,p_amount:amount,p_cat:cat,p_sub:sub||null,p_day:dKey(at)===dKey(ed.at)?f.day:at.getDate(),p_memo:memo||null,p_start:f.start_month,p_end:f.end_month,p_active:f.active,p_by:dev.who||null});closeSheet();await refresh();toast('🔁 이번 달부터 바뀌었어요')}catch(e){alert(e.message)}return}
     if(sc==='from'){try{await store.update({...r,id:ed.id});await rpc('save_fixed',{p_code:dev.code,p_id:f.id,p_kind:kind,p_amount:amount,p_cat:cat,p_sub:sub||null,p_day:dKey(at)===dKey(ed.at)?f.day:at.getDate(),p_memo:memo||null,p_start:f.start_month,p_end:f.end_month,p_active:f.active,p_by:dev.who||null});closeSheet();await refresh();toast('🔁 앞으로 이렇게 기록돼요')}catch(e){alert(e.message)}return}}}
-  if(!ed&&inst>1&&kind==='out'){try{await rpc('add_installment',{p_code:dev.code,p_total:amount,p_n:inst,p_cat:cat,p_sub:sub||null,p_at:at.toISOString(),p_memo:memo||null,p_by:dev.who||null});
-    closeSheet();if(!sameM(at,view))view=mStart(at);await refresh();toast(`💳 ${inst}개월 할부 — 이번 달 ${won(amount-Math.floor(amount/inst)*(inst-1))} 기록`)}catch(e){alert('저장 실패: '+e.message)}return}
+  if(inst>1&&kind==='out'&&!(ed&&ed.fixed_id)){const T=instMode==='per'?amount*inst:amount;
+   if(ed&&!confirm(`이 기록을 ${inst}개월 할부(총 ${won(T)})로 바꿀까요?\n${left0()}`))return;
+   try{await rpc('add_installment',{p_code:dev.code,p_total:T,p_n:inst,p_cat:cat,p_sub:sub||null,p_at:at.toISOString(),p_memo:baseMemo()||null,p_by:dev.who||null,p_no:instNo,p_replace:ed?ed.id:null});
+    closeSheet();if(!sameM(at,view))view=mStart(at);await refresh();toast(`💳 ${inst}개월 할부${ed?'로 바꿨어요':' 저장'} — 남은 회차는 매달 자동 기록`)}catch(e){alert('저장 실패: '+e.message)}return}
   try{if(ed){await store.update({...r,id:ed.id});closeSheet();await refresh();toast(`${c.emoji} 수정됨`)}
    else{const x=await store.add(r);closeSheet();if(!sameM(at,view))view=mStart(at);await refresh();toast(`${c.emoji} ${c.name}${sub?'·'+sub:''} ${won(amount)} 저장됨`,async()=>{await store.del(x.id);await refresh();toast('취소했어요')})}}
   catch(e){alert('저장 실패: '+e.message)}};
@@ -533,7 +541,7 @@ function openTx(o){const ed=o.tx;let kind=ed?ed.kind:o.kind||kindSel,cat=ed?ed.c
   if(ed.fixed_id){toast('이번 달 건너뜀 — 고정지출 카드에서 다시 넣을 수 있어요');return}toast('삭제됨',async()=>{await store.add({kind:ed.kind,cat:ed.cat,sub:ed.sub,amount:+ed.amount,memo:ed.memo,at:ed.at});await refresh()})}catch(e){alert(e.message)}};
  const fxf=ed&&ed.fixed_id?fixeds.find(x=>x.id===ed.fixed_id):null;
  const im=ed&&INST_RE.exec(ed.memo||'');
- const banner=im?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`할부 ${im[1]}/${im[2]}회차`),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'} · ~${fxf.end_month.slice(2,7).replace('-','.')}까지`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'할부 설정'):''):ed&&ed.fixed_id?h('div',{class:'fxbanner'},h('span',{},'🔁 ',h('b',{},'고정지출'),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'}${fxf.business_day?'(휴일이면 다음 영업일)':''} · ${fxf.end_month?'~'+fxf.end_month.slice(2,7).replace('-','.')+'까지':'계속'}`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'고정 설정'):''):null;
+ const banner=mIm?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`직접 넣은 할부 ${mIm[1]}/${mIm[2]}`),' · 남은 회차는 자동 기록 안 됨'),h('button',{class:'chip',onclick:()=>{inst=+mIm[2];instNo=+mIm[1];instMode='per';drawInst();instBox.scrollIntoView({behavior:'smooth',block:'center'})}},'자동으로 바꾸기')):im?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`할부 ${im[1]}/${im[2]}회차`),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'} · ~${fxf.end_month.slice(2,7).replace('-','.')}까지`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'할부 설정'):''):ed&&ed.fixed_id?h('div',{class:'fxbanner'},h('span',{},'🔁 ',h('b',{},'고정지출'),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'}${fxf.business_day?'(휴일이면 다음 영업일)':''} · ${fxf.end_month?'~'+fxf.end_month.slice(2,7).replace('-','.')+'까지':'계속'}`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'고정 설정'):''):null;
  sheet(head,h('div',{},banner,kindSw,catRow,subRow,ap.el,instBox,memoBox,dateBox,ed&&ed.created_by?h('div',{class:'hint'},`기록: ${ed.created_by}${ed.fixed_id&&ed.created_by==='자동'?(im?' (할부 자동 기록)':' (고정지출 자동 기록)'):''}`):null),
   [ed?h('button',{class:'btn red',style:'flex:0 0 80px',onclick:del},'삭제'):null,h('button',{class:'btn pri',onclick:save},ed?'수정 저장':'저장')])}
 
