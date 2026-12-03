@@ -123,7 +123,7 @@ svg text{font-family:inherit}
 .bdg.f{background:#8A87C933;color:#A9A6F0}.bdg.i{background:#5b8def33;color:#8fb0f5}html[data-theme=light] .bdg.i{color:#2f63c9}.fxbanner.inst{background:#5b8def1a;border-color:#5b8def55}.instinfo{background:var(--inp);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;margin:4px 0 8px}.instinfo .r{display:flex;justify-content:space-between;color:var(--sub);padding:1px 0}.instinfo b{color:var(--txt)}.instsel{background:var(--btn);border:1px solid var(--line);color:inherit;border-radius:999px;padding:5px 11px;font-size:13px;-webkit-appearance:none;appearance:none}.bdg.p{background:#FFD54A33;color:#E8B923}
 html[data-theme=light] .bdg.f{color:#5E5AB8}html[data-theme=light] .bdg.p{color:#A57C00}
 .fxcard{background:var(--card);border:1px solid var(--line);border-left:4px solid #8A87C9;border-radius:12px;padding:10px 12px;margin-bottom:10px}
-.instsec{margin-top:12px;border:1px solid var(--line);border-left:4px solid #5b8def;border-radius:12px;padding:10px 12px 4px}.instsec .ihd{display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px}.instsec .ihd b{color:#5b8def}.irow{gap:10px}.il{display:flex;justify-content:space-between;gap:8px}.il b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ibar{height:6px;background:var(--line);border-radius:3px;margin:5px 0 4px;overflow:hidden}.ibar i{display:block;height:100%;background:#5b8def;border-radius:3px}.fxcard.instc{border-left-color:#5b8def}.fxcard .hd{display:flex;align-items:center;gap:6px;font-weight:700}.fxcard .hd span{flex:1}
+.instsec{margin-top:12px;border:1px solid var(--line);border-left:4px solid #5b8def;border-radius:12px;padding:10px 12px 4px}.instsec .ihd{display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px}.instsec .ihd b{color:#5b8def}.irow{gap:10px}.il{display:flex;justify-content:space-between;gap:8px}.il b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ibar{height:6px;background:var(--line);border-radius:3px;margin:5px 0 4px;overflow:hidden}.ibar i{display:block;height:100%;background:#5b8def;border-radius:3px}.iplan{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.iph{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:2px}.iph b{color:#5b8def}.ipm{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}.ipm:last-child{border:0}.ipm .mo{flex:0 0 58px;color:var(--sub)}.ipm .its{flex:1;min-width:0;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxcard.instc{border-left-color:#5b8def}.fxcard .hd{display:flex;align-items:center;gap:6px;font-weight:700}.fxcard .hd span{flex:1}
 .fxr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .fxr .dd{width:34px;font-size:12px;color:var(--sub);font-weight:700}.fxr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxr.fut .nm,.fxr.fut .amt{opacity:.6}.fxr.skip{opacity:.4;text-decoration:line-through}
@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.5.4';
+const APP_VERSION='v1.5.5';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -193,6 +193,17 @@ const INST_RE=/\(할부 (\d+)\/(\d+)\)\s*$/;
 const isInst=x=>INST_RE.test(x.memo||'');
 const isFx=x=>!!x.fixed_id&&!isInst(x);
 const INST_ANY=/\(할부 /;
+// 앞으로 나갈 할부 (결제일이 아직 안 지난 회차 전부) — 달별로 묶음
+function instPlan(){const t=new Date(),g={};
+ fixeds.filter(f=>f.inst_n&&f.active).forEach(f=>{const [y,m]=f.start_month.split('-').map(Number);
+  for(let k=0;k<f.inst_n;k++){const mm=new Date(y,m-1+k,1),d=new Date(mm.getFullYear(),mm.getMonth(),Math.min(f.day,dim(mm)),9);if(d<=t)continue;
+   const key=dKey(mm).slice(0,7);(g[key]=g[key]||{m:mm,items:[],sum:0}).items.push({f,k:k+1,d,amt:+f.amount});g[key].sum+= +f.amount}});
+ return Object.keys(g).sort().map(k=>g[k])}
+function instPlanEl(){const P=instPlan();if(!P.length)return null;const tot=P.reduce((a,g)=>a+g.sum,0),t=new Date();
+ const box=h('div',{class:'iplan'},h('div',{class:'iph'},h('span',{},'📅 앞으로 나갈 할부'),h('b',{},won(tot))));
+ P.forEach(g=>{const cur=sameM(g.m,t);box.append(h('div',{class:'ipm'},h('span',{class:'mo'},cur?'이번 달':(g.m.getFullYear()!==t.getFullYear()?String(g.m.getFullYear()).slice(2)+'년 ':'')+(g.m.getMonth()+1)+'월'),
+  h('span',{class:'its'},g.items.map(i=>`${(i.f.memo||C(i.f.cat).name).replace(/\s*\(.*\)\s*$/,'')} ${i.k}/${i.f.inst_n}`).join(', ')),h('b',{},won(g.sum))))});
+ return box}
 // 할부 진행: 오늘까지 결제일이 지난 회차 수(paid), 남은 회차·금액, 마지막 달
 function instProg(f){const t=new Date(),[y,m]=f.start_month.split('-').map(Number);let paid=0;
  for(let k=0;k<f.inst_n;k++){const mm=new Date(y,m-1+k,1),d=new Date(mm.getFullYear(),mm.getMonth(),Math.min(f.day,dim(mm)),9);if(d<=t)paid++;else break}
@@ -214,7 +225,7 @@ function payoffInst(f){const c=C(f.cat);let d=new Date();
   [h('button',{class:'btn',onclick:closeSheet},'취소'),h('button',{class:'btn pri',onclick:async()=>{if(est().left<=0){alert('이미 다 갚은 할부예요');return}
    try{const r=await rpc('payoff_installment',{p_code:dev.code,p_id:f.id,p_at:d.toISOString(),p_by:dev.who||null});closeSheet();await refresh();toast(`💳 완납 ${won(+(r&&r.amount||est().amt))} 기록`)}catch(e){alert('실패: '+e.message)}}},'완납 기록')])}
 // 내역 탭: 이번 달 할부 카드
-function instCard(){const rows=monthTx(view).filter(x=>x.kind==='out'&&INST_ANY.test(x.memo||'')).sort((a,b)=>new Date(a.at)-new Date(b.at));if(!rows.length)return null;
+function instCard(){const rows=monthTx(view).filter(x=>x.kind==='out'&&INST_ANY.test(x.memo||'')).sort((a,b)=>new Date(a.at)-new Date(b.at));if(!rows.length&&!(sameM(view,new Date())&&instPlan().length))return null;
  const tot=rows.reduce((a,x)=>a+ +x.amount,0),done=rows.filter(x=>!isFut(x)).reduce((a,x)=>a+ +x.amount,0);
  const leftAll=fixeds.filter(f=>f.inst_n).reduce((a,f)=>a+instProg(f).leftAmt,0);
  const open=LS.get('bg_instopen',true);
@@ -226,6 +237,7 @@ function instCard(){const rows=monthTx(view).filter(x=>x.kind==='out'&&INST_ANY.
   card.append(h('div',{class:'fxr'+(fut?' fut':''),onclick:()=>openTx({tx:x})},h('span',{class:'dd'},new Date(x.at).getDate()+'일'),h('span',{},c.emoji),
    h('span',{class:'nm'},nm,' ',h('small',{class:'shift'},tag+(left?` · 남은 ${left}회`:m&&+m[1]===+m[2]?' · 마지막':''))),
    fut?h('span',{class:'bdg p'},'예정'):h('span',{style:'color:#22C55E;font-size:12px'},'✓'),h('span',{class:'amt out'},'-'+won(+x.amount))))});
+ if(open&&sameM(view,new Date())){const pl=instPlanEl();if(pl)card.append(pl)}
  return card}
 // 공휴일 (서버 holidays 표, 폰에 캐시) — 고정지출 '다음 영업일' 계산·달력 빨간 날 표시
 let HOL=LS.get('bg_hol',{});
@@ -442,7 +454,8 @@ function renderStats(p){const m=monthTx(view),out=m.filter(x=>x.kind==='out'),to
      h('span',{style:'width:30px;color:var(--sub)'},new Date(x.at).getDate()+'일'),h('span',{style:'flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'},c.emoji+' '+(x.memo||c.name)),isFut(x)?h('span',{class:'bdg p'},'예정'):'',h('span',{class:'amt',style:'font-size:13px'},won(+x.amount))))});s1.append(box)}}}
  // 💳 할부 합계 (위 카테고리 금액에 포함 — 따로 보여주기만)
  {const io=out.filter(x=>INST_ANY.test(x.memo||'')).sort((a,b)=>new Date(a.at)-new Date(b.at)),it=io.reduce((a,x)=>a+ +x.amount,0);
-  if(io.length){const ip=io.filter(isFut).reduce((a,x)=>a+ +x.amount,0),op=statOpen.has('__inst'),cur=sameM(view,new Date());
+  const planNow=sameM(view,new Date())?instPlan():[];
+  if(io.length||planNow.length){const ip=io.filter(isFut).reduce((a,x)=>a+ +x.amount,0),op=statOpen.has('__inst'),cur=sameM(view,new Date());
    const leftAll=cur?fixeds.filter(f=>f.inst_n).reduce((a,f)=>a+instProg(f).leftAmt,0):0;
    s1.append(h('div',{class:'crow',style:(statOpen.has('__fixed')||!out.some(isFx)?'border-top:1px dashed var(--line2);margin-top:4px;padding-top:10px;':'')+'border-bottom:0',onclick:()=>{op?statOpen.delete('__inst'):statOpen.add('__inst');renderTab()}},
     h('div',{class:'ic',style:'font-size:20px;width:28px;text-align:center'},'💳'),
@@ -452,7 +465,7 @@ function renderStats(p){const m=monthTx(view),out=m.filter(x=>x.kind==='out'),to
    if(op){const box=h('div',{style:'padding:2px 0 4px 36px'});io.forEach(x=>{const c=C(x.cat),m=INST_RE.exec(x.memo||''),f=x.fixed_id&&fixeds.find(q=>q.id===x.fixed_id),nm=(x.memo||c.name).replace(/\s*\(할부 [^)]*\)\s*$/,'');
      const tag=/완납/.test(x.memo||'')?'완납':m?`${m[1]}/${m[2]}`:'',left=f?instProg(f):null;
      box.append(h('div',{style:'display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0',onclick:()=>openTx({tx:x})},
-     h('span',{style:'width:30px;color:var(--sub)'},new Date(x.at).getDate()+'일'),h('span',{style:'flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'},c.emoji+' '+nm+' ',h('small',{style:'color:var(--sub)'},tag+(left&&left.left?` · 남은 ${won(left.leftAmt)}`:''))),isFut(x)?h('span',{class:'bdg p'},'예정'):'',h('span',{class:'amt',style:'font-size:13px'},won(+x.amount))))});s1.append(box)}}}
+     h('span',{style:'width:30px;color:var(--sub)'},new Date(x.at).getDate()+'일'),h('span',{style:'flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'},c.emoji+' '+nm+' ',h('small',{style:'color:var(--sub)'},tag+(left&&left.left?` · 남은 ${won(left.leftAmt)}`:''))),isFut(x)?h('span',{class:'bdg p'},'예정'):'',h('span',{class:'amt',style:'font-size:13px'},won(+x.amount))))});const pl=sameM(view,new Date())&&instPlanEl();if(pl)box.append(pl);s1.append(box)}}}
  p.append(s1);
  // 일별: 월별 추이와 같은 모양 — 좌우로 밀고, 날짜를 누르면 아래에 그날 내역
  {const n=dim(view),daily=Array(n).fill(0),dfx=Array(n).fill(0);out.forEach(x=>{const k=new Date(x.at).getDate()-1;daily[k]+= +x.amount;if(isFx(x))dfx[k]+= +x.amount});
@@ -642,7 +655,7 @@ function renderSettings(p){
       h('div',{class:'ibar'},h('i',{style:`width:${pct}%`})),
       h('div',{class:'hint',style:'margin:0;display:flex;justify-content:space-between'},h('span',{},`${p.paid}/${f.inst_n}회 · 매달 ${f.day>=31?'말일':f.day+'일'} ${won(+f.amount)}`),h('span',{},p.left?`남은 ${p.left}회 · ~${p.last}`:'다 냈어요')))),
      ()=>openFixed(f),()=>delFixed(f)))});
-   fs.append(box)}
+   const pl=instPlanEl();if(pl)box.append(pl);fs.append(box)}
   fs.append(h('button',{class:'btn w',style:'margin-top:8px',onclick:()=>openFixed(null)},'＋ 고정지출 추가'))}
  p.append(fs);
  // 카테고리
