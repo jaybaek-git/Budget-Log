@@ -123,7 +123,7 @@ svg text{font-family:inherit}
 .bdg.f{background:#8A87C933;color:#A9A6F0}.bdg.i{background:#5b8def33;color:#8fb0f5}html[data-theme=light] .bdg.i{color:#2f63c9}.fxbanner.inst{background:#5b8def1a;border-color:#5b8def55}.instinfo{background:var(--inp);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;margin:4px 0 8px}.instinfo .r{display:flex;justify-content:space-between;color:var(--sub);padding:1px 0}.instinfo b{color:var(--txt)}.instsel{background:var(--btn);border:1px solid var(--line);color:inherit;border-radius:999px;padding:5px 11px;font-size:13px;-webkit-appearance:none;appearance:none}.bdg.p{background:#FFD54A33;color:#E8B923}
 html[data-theme=light] .bdg.f{color:#5E5AB8}html[data-theme=light] .bdg.p{color:#A57C00}
 .fxcard{background:var(--card);border:1px solid var(--line);border-left:4px solid #8A87C9;border-radius:12px;padding:10px 12px;margin-bottom:10px}
-.instsec{margin-top:12px;border:1px solid var(--line);border-left:4px solid #5b8def;border-radius:12px;padding:10px 12px 4px}.instsec .ihd{display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px}.instsec .ihd b{color:#5b8def}.irow{gap:10px}.il{display:flex;justify-content:space-between;gap:8px}.il b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ibar{height:6px;background:var(--line);border-radius:3px;margin:5px 0 4px;overflow:hidden}.ibar i{display:block;height:100%;background:#5b8def;border-radius:3px}.iplan{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.iph{cursor:pointer;padding:4px 0;display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:2px}.iph b{color:#5b8def}.ipm{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}.ipm:last-child{border:0}.ipm .mo{flex:0 0 58px;color:var(--sub)}.ipm .its{flex:1;min-width:0;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxcard.instc{border-left-color:#5b8def}.fxcard .hd{display:flex;align-items:center;gap:6px;font-weight:700}.fxcard .hd span{flex:1}
+.instsec{margin-top:12px;border:1px solid var(--line);border-left:4px solid #5b8def;border-radius:12px;padding:10px 12px 4px}.instsec .ihd{display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px}.instsec .ihd b{color:#5b8def}.irow{gap:10px}.il{display:flex;justify-content:space-between;gap:8px}.il b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ibar{height:6px;background:var(--line);border-radius:3px;margin:5px 0 4px;overflow:hidden}.ibar i{display:block;height:100%;background:#5b8def;border-radius:3px}.iplan{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}.iph{cursor:pointer;padding:4px 0;display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:2px}.iph b{color:#5b8def}.ipm{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}.ipm:last-child{border:0}.ipm .mo{flex:0 0 58px;color:var(--sub)}.ipm .its{flex:1;min-width:0;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm3{display:flex;gap:6px;margin:6px 0 2px}.sm3>div{flex:1;min-width:0;background:var(--inp);border-radius:8px;padding:5px 8px}.sm3 small{display:block;color:var(--sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm3 b{font-size:14px;white-space:nowrap}.mout{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:10px}.mout .r1{display:flex;justify-content:space-between;font-weight:700}.mout .r2{color:var(--sub);font-size:13px;margin-top:2px}.fxcard.instc{border-left-color:#5b8def}.fxcard .hd{display:flex;align-items:center;gap:6px;font-weight:700}.fxcard .hd span{flex:1}
 .fxr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .fxr .dd{width:34px;font-size:12px;color:var(--sub);font-weight:700}.fxr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxr.fut .nm,.fxr.fut .amt{opacity:.6}.fxr.skip{opacity:.4;text-decoration:line-through}
@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.5.8';
+const APP_VERSION='v1.5.9';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -191,7 +191,8 @@ const dKey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+
 // 할부 기록: 메모 끝 "(할부 k/n)" — 고정지출이 아니라 원래 카테고리 지출로 셈
 const INST_RE=/\(할부 (\d+)\/(\d+)\)\s*$/;
 const isInst=x=>INST_RE.test(x.memo||'');
-const isFx=x=>!!x.fixed_id;   // 할부 자동 기록도 고정지출에 포함
+const isFx=x=>!!x.fixed_id&&!INST_RE_ANY.test(x.memo||'');   // 고정지출 = 자동 기록 중 할부가 아닌 것 (할부는 따로, 합계는 '매달 나가는 돈'으로 같이)
+const INST_RE_ANY=/\(할부 /;
 const INST_ANY=/\(할부 /;
 const isInstF=f=>!!(f&&f.inst_n);   // 할부 = 입력창에서 '할부'로 넣은 것만. '언제까지 매달 반복'은 고정지출
 const isInstTx=x=>INST_ANY.test(x.memo||'');
@@ -234,7 +235,7 @@ function instCard(){const rows=monthTx(view).filter(x=>x.kind==='out'&&isInstTx(
  const leftAll=fixeds.filter(isInstF).reduce((a,f)=>a+instProg(f).leftAmt,0);
  const open=LS.get('bg_instopen',true);
  const card=h('div',{class:'fxcard instc'},h('div',{class:'hd',onclick:()=>{LS.set('bg_instopen',!open);renderTab()}},h('span',{},`💳 ${view.getMonth()+1}월 할부 ${rows.length}건`),h('b',{},won(tot)),h('span',{style:'flex:0;color:var(--sub);font-weight:400'},open?'▾':'▸')),
-  h('div',{class:'hint',style:'margin:2px 0 0'},`나감 ${won(done)} · 예정 ${won(tot-done)}`+(sameM(view,new Date())&&leftAll?` · 아직 남은 할부 ${won(leftAll)}`:'')+' · 위 고정지출에 포함'));
+  h('div',{class:'hint',style:'margin:2px 0 0'},`나감 ${won(done)} · 예정 ${won(tot-done)}`+(sameM(view,new Date())&&leftAll?` · 아직 남은 할부 ${won(leftAll)}`:'')));
  if(open)rows.forEach(x=>{const c=C(x.cat),fut=isFut(x),m=INST_RE.exec(x.memo||''),f=x.fixed_id&&fixeds.find(q=>q.id===x.fixed_id);
   const left=m&&f?(+m[2]-+m[1]):f&&!f.inst_n?Math.max(0,instProg(f).left-(isFut(x)?1:0)):0,nm=(x.memo||c.name).replace(/\s*\(할부 [^)]*\)\s*$/,'');
   const tag=/완납/.test(x.memo||'')?'완납':m?`${m[1]}/${m[2]}`:f&&f.end_month?'~'+f.end_month.slice(2,7).replace('-','.'):'';
@@ -344,11 +345,11 @@ function renderAll(){pvVer++;schedulePrep();$('#title').textContent=config.title
  renderSum();renderCats();renderTab()}
 const isFut=x=>new Date(x.at)>new Date();
 function renderSum(){const m=monthTx(view),out=sumK(m,'out'),inn=sumK(m,'in'),B=+config.budget.total||0;const cur=sameM(view,new Date());
- const fxs=m.filter(x=>isFx(x)&&x.kind==='out'),fx=fxs.reduce((a,x)=>a+ +x.amount,0),fxp=fxs.filter(isFut).reduce((a,x)=>a+ +x.amount,0);
+ const fxs=m.filter(x=>isFx(x)&&x.kind==='out'),fx=fxs.reduce((a,x)=>a+ +x.amount,0),fxp=fxs.filter(isFut).reduce((a,x)=>a+ +x.amount,0),ins=m.filter(x=>x.kind==='out'&&isInstTx(x)).reduce((a,x)=>a+ +x.amount,0);
  const el=h('div',{class:'sum'},
   h('div',{class:'lbl'},cur?'이번 달 지출':`${view.getMonth()+1}월 지출`),
   h('div',{class:'row'},h('div',{class:'big'},won(out))),
-  fx>0?h('div',{class:'sm',style:'margin-top:2px'},h('span',{},'🔁 고정 ',h('b',{},won(fx)),fxp?h('small',{},` (예정 ${short(fxp)})`):''),h('span',{},'변동 ',h('b',{},won(out-fx)))):'',
+  fx>0||ins>0?h('div',{class:'sm3'},h('div',{},h('small',{},'🔁 고정'),h('b',{},won(fx))),ins?h('div',{},h('small',{},'💳 할부'),h('b',{},won(ins))):'',h('div',{},h('small',{},'변동'),h('b',{},won(out-fx-ins)))):'',
   h('div',{class:'sm'},h('span',{},'수입 ',h('b',{style:'color:var(--in)'},won(inn))),h('span',{},'수입−지출 ',h('b',{},won(inn-out)))));
  if(B>0){const pct=out/B,col=pct>=1?'#e5484d':pct>=.8?'#FF9F43':'#22C55E';
   const bar=h('div',{class:'bar'},h('i',{style:`width:${Math.min(100,pct*100)}%;background:${col}`}));
@@ -379,19 +380,21 @@ function txRow(x){const c=C(x.cat);const d=new Date(x.at),fut=isFut(x);
   h('div',{class:'amt '+x.kind},(x.kind==='in'?'+':'-')+won(+x.amount)))}
 function dayHead(k,arr){const d=new Date(k+'T00:00:00'),o=sumK(arr,'out'),i=sumK(arr,'in');
  return h('div',{class:'dh'},h('span',{class:d.getDay()===0||holName(d)?'sun':d.getDay()===6?'sat':''},`${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})${holName(d)?' '+holName(d):''}`),h('span',{},[i?'+'+won(i):null,o?'-'+won(o):null].filter(Boolean).join('  ')))}
-function fixedCard(){const m=monthTx(view),all=m.filter(isFx),rows=all.filter(x=>!isInstTx(x)).sort((a,b)=>new Date(a.at)-new Date(b.at));
+function fixedCard(){const m=monthTx(view),all=m.filter(isFx),rows=all.slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
  const skipped=sameM(view,new Date())?fixeds.filter(f=>f.skipped):[];if(!all.length&&!skipped.length)return null;
  const out=all.filter(x=>x.kind==='out'),tot=out.reduce((a,x)=>a+ +x.amount,0),done=out.filter(x=>!isFut(x)).reduce((a,x)=>a+ +x.amount,0);
  const ins=out.filter(isInstTx),insSum=ins.reduce((a,x)=>a+ +x.amount,0);
  const open=LS.get('bg_fxopen',true);
  const card=h('div',{class:'fxcard'},h('div',{class:'hd',onclick:()=>{LS.set('bg_fxopen',!open);renderTab()}},h('span',{},`🔁 ${view.getMonth()+1}월 고정지출 ${out.length}건`),h('b',{},won(tot)),h('span',{style:'flex:0;color:var(--sub);font-weight:400'},open?'▾':'▸')),
-  h('div',{class:'hint',style:'margin:2px 0 0'},`나감 ${won(done)} · 예정 ${won(tot-done)}`+(insSum?` · 💳 할부 ${ins.length}건 ${won(insSum)} 포함 (아래)`:'')+(all.some(x=>x.kind==='in')?` · 고정수입 ${won(all.filter(x=>x.kind==='in').reduce((a,x)=>a+ +x.amount,0))}`:'')));
+  h('div',{class:'hint',style:'margin:2px 0 0'},`나감 ${won(done)} · 예정 ${won(tot-done)}`+(all.some(x=>x.kind==='in')?` · 고정수입 ${won(all.filter(x=>x.kind==='in').reduce((a,x)=>a+ +x.amount,0))}`:'')));
  if(open){rows.forEach(x=>{const c=C(x.cat),fut=isFut(x);const ff=fixeds.find(f=>f.id===x.fixed_id),xd=new Date(x.at),od=ff?new Date(xd.getFullYear(),xd.getMonth(),Math.min(ff.day,dim(xd))):null,sh=od&&od.getDate()!==xd.getDate();
    card.append(h('div',{class:'fxr'+(fut?' fut':''),onclick:()=>openTx({tx:x})},h('span',{class:'dd'},xd.getDate()+'일'),h('span',{},c.emoji),
    h('span',{class:'nm'},x.memo||c.name,sh?h('small',{class:'shift'},` ${od.getDate()}일 ${offWhy(od)} → ${WD[xd.getDay()]}`):''),fut?h('span',{class:'bdg p'},'예정'):h('span',{style:'color:#22C55E;font-size:12px'},'✓'),h('span',{class:'amt '+x.kind},(x.kind==='in'?'+':'-')+won(+x.amount))))});
   skipped.forEach(f=>{const c=C(f.cat);card.append(h('div',{class:'fxr skip',onclick:async()=>{if(confirm(`'${f.memo||c.name}' 이번 달 기록을 다시 넣을까요?`)){try{await rpc('unskip_fixed',{p_code:dev.code,p_id:f.id});await refresh()}catch(e){alert(e.message)}}}},h('span',{class:'dd'},f.day>=31?'말일':f.day+'일'),h('span',{},c.emoji),h('span',{class:'nm'},(f.memo||c.name)+' (이번 달 건너뜀)'),h('span',{class:'amt'},won(+f.amount))))})}
  return card}
-function renderList(p){let m=monthTx(view);if(!catFilter){const fc=fixedCard();if(fc)p.append(fc);const ic=instCard();if(ic)p.append(ic)}
+function renderList(p){let m=monthTx(view);if(!catFilter){const mo=m.filter(x=>x.kind==='out'),fs=mo.filter(isFx).reduce((a,x)=>a+ +x.amount,0),is=mo.filter(isInstTx).reduce((a,x)=>a+ +x.amount,0);
+  if(fs&&is)p.append(h('div',{class:'mout'},h('div',{class:'r1'},h('span',{},'매달 나가는 돈'),h('b',{},won(fs+is))),h('div',{class:'r2'},`🔁 고정 ${won(fs)} + 💳 할부 ${won(is)}`)));
+  const fc=fixedCard();if(fc)p.append(fc);const ic=instCard();if(ic)p.append(ic)}
  if(catFilter){const c=C(catFilter);m=m.filter(x=>x.cat===catFilter);
   p.append(h('div',{class:'chips'},h('button',{class:'chip on',onclick:()=>{catFilter=null;renderTab()}},`${c.emoji} ${c.name}만 보기 · ${won(m.reduce((a,x)=>a+ +x.amount,0))}  ✕`)))}
  if(!m.length){p.append(h('div',{class:'empty'},remote()||txs.length?'이 달 기록이 없어요.\n위 카테고리 버튼을 눌러 기록해 보세요.':'위 카테고리 버튼을 눌러 기록해 보세요.\n두 폰이 같이 보려면 설정 → 연결을 해 주세요.'));return}
@@ -465,11 +468,13 @@ function renderStats(p){const m=monthTx(view),out=m.filter(x=>x.kind==='out'),to
     h('div',{class:'ic',style:'font-size:20px;width:28px;text-align:center'},'💳'),
     h('div',{class:'nm'},h('div',{style:'display:flex;justify-content:space-between;gap:6px'},h('b',{style:'color:#7FA3F2'},'할부',h('span',{style:'color:var(--sub);font-weight:400;font-size:12px'},op?' ▾':' ▸')),h('span',{class:'amt',style:'color:#7FA3F2'},won(it))),
      h('div',{class:'cbar'},h('i',{style:`width:${tot?it/tot*100:0}%;background:#5b8def`})),
-     h('small',{},`${io.length}건 · 지출의 ${tot?Math.round(it/tot*100):0}%`+(ip?` · 예정 ${won(ip)}`:'')+(leftAll?` · 아직 남은 할부 ${won(leftAll)}`:'')+' · 고정지출에 포함된 금액'))));
+     h('small',{},`${io.length}건 · 지출의 ${tot?Math.round(it/tot*100):0}%`+(ip?` · 예정 ${won(ip)}`:'')+(leftAll?` · 아직 남은 할부 ${won(leftAll)}`:'')+' · 위 카테고리에 포함된 금액'))));
    if(op){const box=h('div',{style:'padding:2px 0 4px 36px'});io.forEach(x=>{const c=C(x.cat),m=INST_RE.exec(x.memo||''),f=x.fixed_id&&fixeds.find(q=>q.id===x.fixed_id),nm=(x.memo||c.name).replace(/\s*\(할부 [^)]*\)\s*$/,'');
      const tag=/완납/.test(x.memo||'')?'완납':m?`${m[1]}/${m[2]}`:'',left=f?instProg(f):null;
      box.append(h('div',{style:'display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0',onclick:()=>openTx({tx:x})},
      h('span',{style:'width:30px;color:var(--sub)'},new Date(x.at).getDate()+'일'),h('span',{style:'flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'},c.emoji+' '+nm+' ',h('small',{style:'color:var(--sub)'},tag+(left&&left.left?` · 남은 ${won(left.leftAmt)}`:''))),isFut(x)?h('span',{class:'bdg p'},'예정'):'',h('span',{class:'amt',style:'font-size:13px'},won(+x.amount))))});s1.append(box)}}}
+ {const fs=out.filter(isFx).reduce((a,x)=>a+ +x.amount,0),is=out.filter(isInstTx).reduce((a,x)=>a+ +x.amount,0);
+  if(fs&&is)s1.append(h('div',{class:'mout',style:'margin:8px 0 0'},h('div',{class:'r1'},h('span',{},'매달 나가는 돈'),h('b',{},won(fs+is))),h('div',{class:'r2'},`🔁 고정 ${won(fs)} + 💳 할부 ${won(is)} · 지출의 ${tot?Math.round((fs+is)/tot*100):0}%`)))}
  p.append(s1);
  // 일별: 월별 추이와 같은 모양 — 좌우로 밀고, 날짜를 누르면 아래에 그날 내역
  {const n=dim(view),daily=Array(n).fill(0),dfx=Array(n).fill(0);out.forEach(x=>{const k=new Date(x.at).getDate()-1;daily[k]+= +x.amount;if(isFx(x))dfx[k]+= +x.amount});
@@ -646,8 +651,8 @@ function renderSettings(p){
    h('button',{class:'fxb del',onclick:e=>{e.stopPropagation();delFixed(f)}},'🗑')),()=>openFixed(f),()=>delFixed(f)))};
   fixeds.filter(f=>!isInstF(f)).forEach(fxRow);
   if(fixeds.length)fs.append(h('div',{class:'hint',style:'margin:4px 0 0'},'← 항목을 왼쪽으로 밀어도 편집·삭제할 수 있어요'));
-  const tf=fixeds.filter(f=>f.active&&f.kind==='out').reduce((a,f)=>a+ +f.amount,0),tfi=fixeds.filter(f=>f.active&&f.kind==='out'&&isInstF(f)).reduce((a,f)=>a+ +f.amount,0);
-  if(tf)fs.append(h('div',{class:'hint',style:'text-align:right'},`매달 고정지출 합계 ${won(tf)}`+(tfi?` (할부 ${won(tfi)} 포함)`:'')));
+  const tf=fixeds.filter(f=>f.active&&f.kind==='out'&&!isInstF(f)).reduce((a,f)=>a+ +f.amount,0),tfi=fixeds.filter(f=>f.active&&f.kind==='out'&&isInstF(f)).reduce((a,f)=>a+ +f.amount,0);
+  if(tf)fs.append(h('div',{class:'hint',style:'text-align:right'},`매달 고정지출 ${won(tf)}`+(tfi?` · 할부 ${won(tfi)} · 합계 ${won(tf+tfi)}`:'')));
   // 💳 진행 중인 할부 — 몇 회차까지 냈는지, 남은 금액
   const ins=fixeds.filter(isInstF);
   if(ins.length){const P=ins.map(f=>[f,instProg(f)]),leftAll=P.reduce((a,[,p])=>a+p.leftAmt,0),mon=ins.filter(f=>f.active).reduce((a,f)=>a+ +f.amount,0);
