@@ -1,7 +1,7 @@
 # 가계부(Budget-Log) 인수인계 메모
 
 > 새 대화에서: "jaybaek-git/Budget-Log 의 HANDOFF.md 먼저 읽고 시작해 줘"
-> 마지막 버전: **v1.5.1** (2026-12-03) — Baby-Log 구조를 그대로 따라 만듦
+> 마지막 버전: **v1.5.2** (2026-12-03) — Baby-Log 구조를 그대로 따라 만듦
 
 ## 1. 무엇
 - 부부 공유 가계부 웹앱 (PWA). https://jaybaek-git.github.io/Budget-Log/ (GitHub Pages, `main` 루트)
@@ -46,6 +46,7 @@
 - 할부, 월 시작일(월급날 기준) 설정, 연간 통계
 
 ## 6. 버전 기록
+- v1.5.2 (12/03) 할부 완납(payoff_installment: 고른 날짜에 남은 회차×월납부액을 "(할부 완납 k~n/n)" 한 건으로 기록, 이후 예정 회차·fixed 삭제, 지난 회차는 그대로) — 할부 기록 배너 [완납]·할부 설정 [남은 할부 한 번에 갚기]. 내역 탭에 "💳 ○월 할부" 카드(합계·나감/예정·다음 달부터 남은 금액·회차별 목록, 접기 bg_instopen) (supabase_v1.5.2_installment_payoff.sql)
 - v1.5.1 (12/03) 할부 칸 아래 "null" 글자 버그 수정. 이미 넣은 기록도 수정 화면에서 할부로 바꾸기(add_installment p_replace = 원래 기록 지우고 할부로, p_no = 중간 회차부터). 입력 금액을 "결제 총액 / 매달 내는 금액" 중 고르기. 메모에 "(할부 k/n)"이 있는 손입력 건은 "자동으로 바꾸기" 버튼 (supabase_v1.5.1_installment_convert.sql)
 - v1.5 (12/03) 💳 할부 입력 (supabase_v1.5_installment.sql). 지출 입력창 금액 아래 할부 칩(일시불·2·3·6·10·12·24개월 + 기타 2~60 선택) → `add_installment` RPC가 1회차(나머지 원 단위는 첫 달) 기록 + fixed 행(inst_n) 만들어 남은 회차 매달 결제일에 자동 기록. 메모 끝 "(할부 k/n)" → 고정지출이 아니라 원래 카테고리로 셈(isFx/isInst, month_cat_totals). 무이자 기준. 설정 목록에 "💳 진행 중인 할부" 따로 표시
 - v1.4.2 (11/25) 설정 고정 항목 줄을 왼쪽으로 밀면 편집/삭제 버튼 (swipeRow(), 한 번에 하나만 열림, 열린 줄 탭=닫기)

@@ -123,7 +123,7 @@ svg text{font-family:inherit}
 .bdg.f{background:#8A87C933;color:#A9A6F0}.bdg.i{background:#5b8def33;color:#8fb0f5}html[data-theme=light] .bdg.i{color:#2f63c9}.fxbanner.inst{background:#5b8def1a;border-color:#5b8def55}.instinfo{background:var(--inp);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;margin:4px 0 8px}.instinfo .r{display:flex;justify-content:space-between;color:var(--sub);padding:1px 0}.instinfo b{color:var(--txt)}.instsel{background:var(--btn);border:1px solid var(--line);color:inherit;border-radius:999px;padding:5px 11px;font-size:13px;-webkit-appearance:none;appearance:none}.bdg.p{background:#FFD54A33;color:#E8B923}
 html[data-theme=light] .bdg.f{color:#5E5AB8}html[data-theme=light] .bdg.p{color:#A57C00}
 .fxcard{background:var(--card);border:1px solid var(--line);border-left:4px solid #8A87C9;border-radius:12px;padding:10px 12px;margin-bottom:10px}
-.fxcard .hd{display:flex;align-items:center;gap:6px;font-weight:700}.fxcard .hd span{flex:1}
+.fxcard.instc{border-left-color:#5b8def}.fxcard .hd{display:flex;align-items:center;gap:6px;font-weight:700}.fxcard .hd span{flex:1}
 .fxr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .fxr .dd{width:34px;font-size:12px;color:var(--sub);font-weight:700}.fxr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fxr.fut .nm,.fxr.fut .amt{opacity:.6}.fxr.skip{opacity:.4;text-decoration:line-through}
@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.5.1';
+const APP_VERSION='v1.5.2';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -192,6 +192,37 @@ const dKey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+
 const INST_RE=/\(할부 (\d+)\/(\d+)\)\s*$/;
 const isInst=x=>INST_RE.test(x.memo||'');
 const isFx=x=>!!x.fixed_id&&!isInst(x);
+const INST_ANY=/\(할부 /;
+// 할부 완납: 고른 날짜에 남은 회차 합계를 한 건으로 기록하고 자동 기록 끝
+function payoffInst(f){const c=C(f.cat);let d=new Date();
+ const est=()=>{const done=txs.filter(x=>x.fixed_id===f.id&&new Date(x.at)<=d).map(x=>+((INST_RE.exec(x.memo||'')||[])[1]||0));const k=Math.max(0,...done);return{k,left:f.inst_n-k,amt:f.amount*(f.inst_n-k)}};
+ const box=h('div',{}),dr=h('div',{class:'drow'});
+ const draw=()=>{const t=new Date(),e=est(),k=dKey(d);
+  dr.replaceChildren(...[0,1].map(n=>{const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()-n);return h('button',{class:'chip'+(dKey(x)===k?' on':''),onclick:()=>{d=n?new Date(x.getFullYear(),x.getMonth(),x.getDate(),12):new Date();draw()}},['오늘','어제'][n])}),
+   h('input',{type:'date',value:k,onchange:ev=>{if(!ev.target.value)return;const [y,mo,dd]=ev.target.value.split('-').map(Number);d=new Date(y,mo-1,dd,12);draw()}}));
+  box.replaceChildren(h('div',{class:'instinfo'},
+   h('div',{class:'r'},h('span',{},'할부'),h('span',{},`${f.memo||c.name} · ${f.inst_n}개월 (${won(+f.amount)}씩)`)),
+   h('div',{class:'r'},h('span',{},'이미 낸 회차'),h('span',{},e.k?`${e.k}회차까지`:'없음')),
+   h('div',{class:'r'},h('span',{},`남은 ${e.left}회 한 번에`),h('b',{},won(e.amt)))),
+   h('div',{class:'hint'},'고른 날짜에 남은 금액이 한 건으로 기록되고, 그 뒤 예정된 회차와 자동 기록은 없어져요. 지난 회차 기록은 그대로 남아요.'))};
+ draw();
+ sheet('💳 할부 한 번에 갚기',h('div',{},h('div',{class:'sublbl'},'갚은 날'),dr,box),
+  [h('button',{class:'btn',onclick:closeSheet},'취소'),h('button',{class:'btn pri',onclick:async()=>{if(est().left<=0){alert('이미 다 갚은 할부예요');return}
+   try{const r=await rpc('payoff_installment',{p_code:dev.code,p_id:f.id,p_at:d.toISOString(),p_by:dev.who||null});closeSheet();await refresh();toast(`💳 완납 ${won(+(r&&r.amount||est().amt))} 기록`)}catch(e){alert('실패: '+e.message)}}},'완납 기록')])}
+// 내역 탭: 이번 달 할부 카드
+function instCard(){const rows=monthTx(view).filter(x=>x.kind==='out'&&INST_ANY.test(x.memo||'')).sort((a,b)=>new Date(a.at)-new Date(b.at));if(!rows.length)return null;
+ const tot=rows.reduce((a,x)=>a+ +x.amount,0),done=rows.filter(x=>!isFut(x)).reduce((a,x)=>a+ +x.amount,0);
+ const leftAll=fixeds.filter(f=>f.inst_n).reduce((a,f)=>{const ls=txs.filter(x=>x.fixed_id===f.id).map(x=>+((INST_RE.exec(x.memo||'')||[])[1]||0));const k=Math.max(0,...ls);return a+f.amount*Math.max(0,f.inst_n-k)},0);
+ const open=LS.get('bg_instopen',true);
+ const card=h('div',{class:'fxcard instc'},h('div',{class:'hd',onclick:()=>{LS.set('bg_instopen',!open);renderTab()}},h('span',{},`💳 ${view.getMonth()+1}월 할부 ${rows.length}건`),h('b',{},won(tot)),h('span',{style:'flex:0;color:var(--sub);font-weight:400'},open?'▾':'▸')),
+  h('div',{class:'hint',style:'margin:2px 0 0'},`나감 ${won(done)} · 예정 ${won(tot-done)}`+(sameM(view,new Date())&&leftAll?` · 다음 달부터 남은 ${won(leftAll)}`:'')));
+ if(open)rows.forEach(x=>{const c=C(x.cat),fut=isFut(x),m=INST_RE.exec(x.memo||''),f=x.fixed_id&&fixeds.find(q=>q.id===x.fixed_id);
+  const left=m&&f?(+m[2]-+m[1]):0,nm=(x.memo||c.name).replace(/\s*\(할부 [^)]*\)\s*$/,'');
+  const tag=/완납/.test(x.memo||'')?'완납':m?`${m[1]}/${m[2]}`:'';
+  card.append(h('div',{class:'fxr'+(fut?' fut':''),onclick:()=>openTx({tx:x})},h('span',{class:'dd'},new Date(x.at).getDate()+'일'),h('span',{},c.emoji),
+   h('span',{class:'nm'},nm,' ',h('small',{class:'shift'},tag+(left?` · 남은 ${left}회`:m&&+m[1]===+m[2]?' · 마지막':''))),
+   fut?h('span',{class:'bdg p'},'예정'):h('span',{style:'color:#22C55E;font-size:12px'},'✓'),h('span',{class:'amt out'},'-'+won(+x.amount))))});
+ return card}
 // 공휴일 (서버 holidays 표, 폰에 캐시) — 고정지출 '다음 영업일' 계산·달력 빨간 날 표시
 let HOL=LS.get('bg_hol',{});
 const holName=d=>HOL[dKey(d)]||'';
@@ -324,7 +355,7 @@ function renderTab(){document.querySelectorAll('#tabs button').forEach(b=>b.clas
  const p=$('#panel');p.replaceChildren();({list:renderList,stats:renderStats,cal:renderCal,settings:renderSettings})[tab](p)}
 function txRow(x){const c=C(x.cat);const d=new Date(x.at),fut=isFut(x);
  return h('div',{class:'li'+(isFx(x)?' fix':'')+(fut?' fut':''),onclick:()=>openTx({tx:x})},h('div',{class:'ic',style:`background:${c.color}33`},c.emoji),
-  h('div',{class:'m'},h('div',{class:'t'},isFx(x)?h('span',{class:'bdg f'},'고정'):isInst(x)?h('span',{class:'bdg i'},'할부'):'',fut?h('span',{class:'bdg p'},'예정'):'',x.memo||(c.name+(x.sub?' · '+x.sub:''))),h('div',{class:'u'},[x.memo?c.name+(x.sub?' · '+x.sub:''):null,x.created_by&&x.created_by!=='자동'?x.created_by:null,x.fixed_id?null:pad(d.getHours())+':'+pad(d.getMinutes())].filter(Boolean).join(' · '))),
+  h('div',{class:'m'},h('div',{class:'t'},isFx(x)?h('span',{class:'bdg f'},'고정'):INST_ANY.test(x.memo||'')?h('span',{class:'bdg i'},'할부'):'',fut?h('span',{class:'bdg p'},'예정'):'',x.memo||(c.name+(x.sub?' · '+x.sub:''))),h('div',{class:'u'},[x.memo?c.name+(x.sub?' · '+x.sub:''):null,x.created_by&&x.created_by!=='자동'?x.created_by:null,x.fixed_id?null:pad(d.getHours())+':'+pad(d.getMinutes())].filter(Boolean).join(' · '))),
   h('div',{class:'amt '+x.kind},(x.kind==='in'?'+':'-')+won(+x.amount)))}
 function dayHead(k,arr){const d=new Date(k+'T00:00:00'),o=sumK(arr,'out'),i=sumK(arr,'in');
  return h('div',{class:'dh'},h('span',{class:d.getDay()===0||holName(d)?'sun':d.getDay()===6?'sat':''},`${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})${holName(d)?' '+holName(d):''}`),h('span',{},[i?'+'+won(i):null,o?'-'+won(o):null].filter(Boolean).join('  ')))}
@@ -339,7 +370,7 @@ function fixedCard(){const m=monthTx(view),rows=m.filter(isFx).sort((a,b)=>new D
    h('span',{class:'nm'},x.memo||c.name,sh?h('small',{class:'shift'},` ${od.getDate()}일 ${offWhy(od)} → ${WD[xd.getDay()]}`):''),fut?h('span',{class:'bdg p'},'예정'):h('span',{style:'color:#22C55E;font-size:12px'},'✓'),h('span',{class:'amt '+x.kind},(x.kind==='in'?'+':'-')+won(+x.amount))))});
   skipped.forEach(f=>{const c=C(f.cat);card.append(h('div',{class:'fxr skip',onclick:async()=>{if(confirm(`'${f.memo||c.name}' 이번 달 기록을 다시 넣을까요?`)){try{await rpc('unskip_fixed',{p_code:dev.code,p_id:f.id});await refresh()}catch(e){alert(e.message)}}}},h('span',{class:'dd'},f.day>=31?'말일':f.day+'일'),h('span',{},c.emoji),h('span',{class:'nm'},(f.memo||c.name)+' (이번 달 건너뜀)'),h('span',{class:'amt'},won(+f.amount))))})}
  return card}
-function renderList(p){let m=monthTx(view);if(!catFilter){const fc=fixedCard();if(fc)p.append(fc)}
+function renderList(p){let m=monthTx(view);if(!catFilter){const fc=fixedCard();if(fc)p.append(fc);const ic=instCard();if(ic)p.append(ic)}
  if(catFilter){const c=C(catFilter);m=m.filter(x=>x.cat===catFilter);
   p.append(h('div',{class:'chips'},h('button',{class:'chip on',onclick:()=>{catFilter=null;renderTab()}},`${c.emoji} ${c.name}만 보기 · ${won(m.reduce((a,x)=>a+ +x.amount,0))}  ✕`)))}
  if(!m.length){p.append(h('div',{class:'empty'},remote()||txs.length?'이 달 기록이 없어요.\n위 카테고리 버튼을 눌러 기록해 보세요.':'위 카테고리 버튼을 눌러 기록해 보세요.\n두 폰이 같이 보려면 설정 → 연결을 해 주세요.'));return}
@@ -541,7 +572,7 @@ function openTx(o){const ed=o.tx;let kind=ed?ed.kind:o.kind||kindSel,cat=ed?ed.c
   if(ed.fixed_id){toast('이번 달 건너뜀 — 고정지출 카드에서 다시 넣을 수 있어요');return}toast('삭제됨',async()=>{await store.add({kind:ed.kind,cat:ed.cat,sub:ed.sub,amount:+ed.amount,memo:ed.memo,at:ed.at});await refresh()})}catch(e){alert(e.message)}};
  const fxf=ed&&ed.fixed_id?fixeds.find(x=>x.id===ed.fixed_id):null;
  const im=ed&&INST_RE.exec(ed.memo||'');
- const banner=mIm?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`직접 넣은 할부 ${mIm[1]}/${mIm[2]}`),' · 남은 회차는 자동 기록 안 됨'),h('button',{class:'chip',onclick:()=>{inst=+mIm[2];instNo=+mIm[1];instMode='per';drawInst();instBox.scrollIntoView({behavior:'smooth',block:'center'})}},'자동으로 바꾸기')):im?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`할부 ${im[1]}/${im[2]}회차`),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'} · ~${fxf.end_month.slice(2,7).replace('-','.')}까지`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'할부 설정'):''):ed&&ed.fixed_id?h('div',{class:'fxbanner'},h('span',{},'🔁 ',h('b',{},'고정지출'),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'}${fxf.business_day?'(휴일이면 다음 영업일)':''} · ${fxf.end_month?'~'+fxf.end_month.slice(2,7).replace('-','.')+'까지':'계속'}`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'고정 설정'):''):null;
+ const banner=mIm?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`직접 넣은 할부 ${mIm[1]}/${mIm[2]}`),' · 남은 회차는 자동 기록 안 됨'),h('button',{class:'chip',onclick:()=>{inst=+mIm[2];instNo=+mIm[1];instMode='per';drawInst();instBox.scrollIntoView({behavior:'smooth',block:'center'})}},'자동으로 바꾸기')):im?h('div',{class:'fxbanner inst'},h('span',{},'💳 ',h('b',{},`할부 ${im[1]}/${im[2]}회차`),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'} · ~${fxf.end_month.slice(2,7).replace('-','.')}까지`:''),fxf?h('button',{class:'chip',onclick:()=>payoffInst(fxf)},'완납'):'',fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'설정'):''):ed&&ed.fixed_id?h('div',{class:'fxbanner'},h('span',{},'🔁 ',h('b',{},'고정지출'),fxf?` · 매달 ${fxf.day>=31?'말일':fxf.day+'일'}${fxf.business_day?'(휴일이면 다음 영업일)':''} · ${fxf.end_month?'~'+fxf.end_month.slice(2,7).replace('-','.')+'까지':'계속'}`:''),fxf?h('button',{class:'chip',onclick:()=>openFixed(fxf)},'고정 설정'):''):null;
  sheet(head,h('div',{},banner,kindSw,catRow,subRow,ap.el,instBox,memoBox,dateBox,ed&&ed.created_by?h('div',{class:'hint'},`기록: ${ed.created_by}${ed.fixed_id&&ed.created_by==='자동'?(im?' (할부 자동 기록)':' (고정지출 자동 기록)'):''}`):null),
   [ed?h('button',{class:'btn red',style:'flex:0 0 80px',onclick:del},'삭제'):null,h('button',{class:'btn pri',onclick:save},ed?'수정 저장':'저장')])}
 
@@ -700,7 +731,8 @@ function openFixed(f){const cm=dKey(mStart(new Date())).slice(0,7);
   h('div',{class:'fld'},h('span',{},'매달 나가는 날'),ds),
   h('div',{style:'display:flex;gap:8px'},h('div',{class:'fld',style:'flex:1'},h('span',{},'시작 달'),st)),
   h('div',{class:'sublbl'},'언제까지'),endRow,
-  h('label',{class:'tgl'},bizCb,'주말·공휴일이면 다음 영업일에 기록'),bizHint,
+  f&&f.inst_n?h('button',{class:'btn w',style:'margin:6px 0',onclick:()=>{closeSheet();payoffInst(f)}},'💳 남은 할부 한 번에 갚기 (완납)'):'',
+  f&&f.inst_n?'':h('label',{class:'tgl'},bizCb,'주말·공휴일이면 다음 영업일에 기록'),f&&f.inst_n?'':bizHint,
   h('label',{class:'tgl'},act,'자동 기록 켜기'),
   h('div',{class:'hint'},'이번 달 것은 날짜가 안 됐어도 바로 "예정"으로 기록돼요.')),
   [f?h('button',{class:'btn red',style:'flex:0 0 80px',onclick:()=>delFixed(f,closeSheet)},'삭제'):null,
