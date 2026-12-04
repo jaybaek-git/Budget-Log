@@ -107,7 +107,7 @@ html.lock,html.lock body{overflow:hidden}
 .cal .d{background:var(--card);border-radius:8px;min-height:58px;padding:4px 3px;display:flex;flex-direction:column;gap:1px;font-size:10.5px;overflow:hidden;border:1.5px solid transparent}
 .cal .d .n{font-size:12px;font-weight:700}.cal .d.t{border-color:var(--acc);background:var(--today)}
 .cal .d .o{color:var(--out);font-weight:600;white-space:nowrap}.cal .d .i{color:var(--in);font-weight:600;white-space:nowrap}
-.cal .d.x{background:none}.cal .d .an{color:#c792ea;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.annh{color:#c792ea;font-weight:600}.annb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:14px}.annb .r1{display:flex;justify-content:space-between;gap:8px;align-items:center}.annb .r1 b{color:#c792ea}.annb .nx{color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.annb .r2{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:5px 0 0;margin-top:5px;border-top:1px solid var(--line)}.cal .d.hol{background:#ff6b6b1f}.cal .d .hn{color:#ff6b6b;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d.x{background:none}.cal .d .an{color:#c792ea;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.annh{color:#c792ea;font-weight:600}.annb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:14px}.annb .pins{display:flex;flex-wrap:wrap;gap:6px 14px}.annb .pin{white-space:nowrap}.annb .pin b{color:#c792ea}.annb .nx{margin-top:4px}.annb .r1{display:flex;justify-content:space-between;gap:8px;align-items:center}.annb .r1 b{color:#c792ea}.annb .nx{color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.annb .r2{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:5px 0 0;margin-top:5px;border-top:1px solid var(--line)}.cal .d.hol{background:#ff6b6b1f}.cal .d .hn{color:#ff6b6b;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sun{color:#ff6b6b}.sat{color:#5b8def}.shift{color:var(--sub);font-size:11px;font-weight:400}
 svg text{font-family:inherit}
 .tgl{display:flex;align-items:center;gap:8px;margin:8px 0}.tgl input{width:22px;height:22px}
@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.7.3';
+const APP_VERSION='v1.7.4';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -541,12 +541,14 @@ function renderStats(p){const m=monthTx(view),out=m.filter(x=>x.kind==='out'),to
  if(Object.keys(who).length)p.append(h('div',{class:'sec'},h('h3',{},h('span',{},'기록한 사람별 지출')),
   ...Object.entries(who).sort((a,b)=>b[1]-a[1]).map(([k,v])=>h('div',{class:'crow'},h('div',{class:'nm'},h('b',{},k==='자동'?'🔁 자동 기록 (고정·할부)':k)),h('span',{class:'amt'},won(v)),h('small',{style:'color:var(--sub);width:38px;text-align:right'},Math.round(v/tot*100)+'%')))))}
 const calMode=()=>LS.get('bg_calmode','today');
-function annivBanner(){if(!ANNIV.length)return null;const t=new Date(),w=ANNIV.find(a=>a.kind==='wedding'&&a.base_year&&!a.lunar);
+// 달력 위: 고정(pin)한 기념일의 D+일수(그날=1일, 매일 자동) + 다음 기념일 (누르면 3개)
+const annD=a=>dayN(new Date(a.base_year,a.m-1,a.d),new Date())+1;
+function annivBanner(){if(!ANNIV.length)return null;const t=new Date(),pins=ANNIV.filter(a=>a.pin&&a.base_year&&!a.lunar);
  const nx=annivNext(t,3),open=LS.get('bg_annopen',false);
  const el=h('div',{class:'annb',onclick:()=>{LS.set('bg_annopen',!open);renderTab()}},
-  h('div',{class:'r1'},w?h('span',{},'💍 결혼 ',h('b',{},`D+${(dayN(new Date(w.base_year,w.m-1,w.d),t)+1).toLocaleString()}`)):h('span',{},'🎉 다가오는 기념일'),
-   nx[0]?h('span',{class:'nx'},`${nx[0].e} ${nx[0].sh} ${nx[0].dd?'D-'+nx[0].dd:'오늘!'} ${open?'▾':'▸'}`):''));
- if(open)nx.forEach(x=>el.append(h('div',{class:'r2'},h('span',{},`${x.e} ${x.full}`),h('span',{},`${x.d.getMonth()+1}/${x.d.getDate()}(${WD[x.d.getDay()]}) · ${x.dd?'D-'+x.dd:'오늘'}`))));
+  pins.length?h('div',{class:'pins'},...pins.map(a=>h('span',{class:'pin'},`${a.kind==='wedding'?'💍 결혼':(a.emoji==='🎂'?'👶':a.emoji)+' '+annShort(a)} `,h('b',{},`D+${annD(a).toLocaleString()}`)))):null,
+  nx[0]?h('div',{class:'nx'},`다음 ${nx[0].e} ${nx[0].full} · ${nx[0].dd?'D-'+nx[0].dd:'오늘!'} ${open?'▾':'▸'}`):null);
+ if(open)nx.slice(1).forEach(x=>el.append(h('div',{class:'r2'},h('span',{},`${x.e} ${x.full}`),h('span',{},`${x.d.getMonth()+1}/${x.d.getDate()}(${WD[x.d.getDay()]}) · ${x.dd?'D-'+x.dd:'오늘'}`))));
  return el}
 function renderCal(p){const n=dim(view),first=new Date(view.getFullYear(),view.getMonth(),1).getDay(),m=monthTx(view);
  const by={};m.forEach(x=>{const k=new Date(x.at).getDate();by[k]=by[k]||{o:0,i:0,f:0};by[k][x.kind==='out'?'o':'i']+= +x.amount;if(isFx(x))by[k].f++});
@@ -652,12 +654,12 @@ function annivSec(){const t=new Date(),box=sec('🎉 기념일');
  if(!remote()){box.append(h('div',{class:'hint'},'공유 연결 후 쓸 수 있어요'));return box}
  const nextOf=a=>{for(let i=0;i<400;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);if(annivOn(d).some(x=>x.a.id===a.id&&!/일$/.test(x.sh)))return{d,i}}return null};
  ANNIV.forEach(a=>{const nx=nextOf(a);box.append(swipeRow(h('div',{class:'fx',role:'button',onclick:()=>openAnniv(a)},h('span',{style:'font-size:18px'},a.emoji||'🎂'),
-  h('span',{class:'nm',style:'display:flex;flex-direction:column;flex:1;min-width:0'},h('b',{},a.name),h('small',{style:'color:var(--sub)'},[(a.lunar?'음력 ':'')+a.m+'/'+a.d,a.base_year?a.base_year+'년':null,nx?`다음 ${nx.d.getMonth()+1}/${nx.d.getDate()}${a.lunar?'(양력)':''}`:null].filter(Boolean).join(' · '))),
+  h('span',{class:'nm',style:'display:flex;flex-direction:column;flex:1;min-width:0'},h('b',{},a.name),h('small',{style:'color:var(--sub)'},[(a.lunar?'음력 ':'')+a.m+'/'+a.d,a.base_year?a.base_year+'년':null,a.pin&&a.base_year?`📌 D+${annD(a).toLocaleString()}`:null,nx?`다음 ${nx.d.getMonth()+1}/${nx.d.getDate()}${a.lunar?'(양력)':''}`:null].filter(Boolean).join(' · '))),
   h('span',{class:'amt',style:'color:#c792ea;font-size:13px'},nx?(nx.i?'D-'+nx.i:'오늘'):'')),()=>openAnniv(a),()=>delAnniv(a)))});
  box.append(h('button',{class:'btn w',style:'margin-top:8px',onclick:()=>openAnniv(null)},'＋ 기념일 추가'));return box}
 async function delAnniv(a){if(!confirm(`'${a.name}' 기념일을 지울까요?`))return;try{await rpc('delete_anniv',{p_code:dev.code,p_id:a.id,p_by:dev.who||null});ANNIV=ANNIV.filter(x=>x.id!==a.id);LS.set('bg_anniv',ANNIV);renderTab();toast('🗑 지웠어요')}catch(e){alert(e.message)}}
 async function lunarDates(m,d){const y=new Date().getFullYear();const r=await fetch(dev.url.replace(/\/$/,'')+'/functions/v1/lunar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{m,d}],from:y-1,to:2050})});const j=await r.json();if(!r.ok||!j[0])throw new Error('음력 계산 실패');return j[0].dates}
-function openAnniv(a){let name=a?a.name:'',emoji=a?a.emoji:'🎂',kind=a?a.kind:'birth',cd=a?!!a.count_days:false,m=a?a.m:new Date().getMonth()+1,d=a?a.d:new Date().getDate(),lunar=a?a.lunar:false,by=a?a.base_year:null;
+function openAnniv(a){let name=a?a.name:'',emoji=a?a.emoji:'🎂',kind=a?a.kind:'birth',cd=a?!!a.count_days:false,pin=a?!!a.pin:false,m=a?a.m:new Date().getMonth()+1,d=a?a.d:new Date().getDate(),lunar=a?a.lunar:false,by=a?a.base_year:null;
  const body=h('div',{});
  const draw=()=>{const nb=h('div',{class:'mrow',onclick:()=>{const v=prompt('이름 (예: 승재 생일)',name);if(v!=null){name=v.trim();draw()}}},h('span',{},'✏️'),h('span',{class:'mt'+(name?'':' ph')},name||'이름 (누르면 입력)'));
   const ms=h('select',{onchange:e=>{m=+e.target.value;draw()}},...Array.from({length:12},(_,i)=>h('option',{value:i+1,selected:m===i+1},(i+1)+'월')));
@@ -669,13 +671,14 @@ function openAnniv(a){let name=a?a.name:'',emoji=a?a.emoji:'🎂',kind=a?a.kind:
    h('div',{class:'sublbl'},'날짜'),h('div',{class:'chips'},h('button',{class:'chip'+(!lunar?' on':''),onclick:()=>{lunar=false;draw()}},'양력'),h('button',{class:'chip'+(lunar?' on':''),onclick:()=>{lunar=true;if(d>30)d=30;draw()}},'음력')),
    h('div',{style:'display:flex;gap:8px'},ms,ds),
    lunar?h('div',{class:'hint'},'음력은 해마다 양력 날짜를 자동으로 계산해서 달력에 넣어요 (윤달 제외).'):'',
+   !lunar?h('label',{class:'tgl'},h('input',{type:'checkbox',checked:pin,onchange:e=>{pin=e.target.checked}}),'달력 위에 D+일수 매일 보이기 (그날=1일 · 태어난/결혼한 해 필요)'):'',
    kind==='birth'&&!lunar?h('label',{class:'tgl'},h('input',{type:'checkbox',checked:cd,onchange:e=>{cd=e.target.checked}}),'아기 일수 표시 (돌 전 50일, 이후 100일 단위 · 태어난 해 필요)'):'',
    h('div',{class:'sublbl'},kind==='wedding'?'결혼한 해 (D+일수·주년 계산)':kind==='birth'?'태어난 해 (나이 표시, 선택)':'시작한 해 (선택)'),ys)};
  draw();
  sheet(a?'🎉 기념일 수정':'🎉 기념일 추가',body,[a?h('button',{class:'btn red',style:'flex:0 0 80px',onclick:async()=>{closeSheet();delAnniv(a)}},'삭제'):h('button',{class:'btn',onclick:closeSheet},'취소'),
   h('button',{class:'btn pri',onclick:async()=>{if(!name){alert('이름을 넣어 주세요');return}
    try{const dates=lunar?await lunarDates(m,d):null;const r=await rpc('save_anniv',{p_code:dev.code,p_id:a?a.id:null,p_name:name,p_emoji:emoji,p_kind:kind,p_m:m,p_d:d,p_lunar:lunar,p_base_year:by,p_dates:dates,p_by:dev.who||null,p_count_days:cd});
-    const row=Array.isArray(r)?r[0]:r;ANNIV=a?ANNIV.map(x=>x.id===a.id?row:x):[...ANNIV,row];LS.set('bg_anniv',ANNIV);closeSheet();renderTab();toast('🎉 저장했어요')}catch(e){alert('저장 실패: '+e.message)}}},'저장')])}
+    const row=Array.isArray(r)?r[0]:r;if(!!row.pin!==pin){await rpc('pin_anniv',{p_code:dev.code,p_id:row.id,p_pin:pin});row.pin=pin}ANNIV=a?ANNIV.map(x=>x.id===a.id?row:x):[...ANNIV,row];LS.set('bg_anniv',ANNIV);closeSheet();renderTab();toast('🎉 저장했어요')}catch(e){alert('저장 실패: '+e.message)}}},'저장')])}
 function renderSettings(p){
  // 연결
  const inp=(v,ph)=>h('input',{type:'text',value:v||'',placeholder:ph,autocapitalize:'off',autocorrect:'off',spellcheck:'false'});
