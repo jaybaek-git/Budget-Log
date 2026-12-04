@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.7.2';
+const APP_VERSION='v1.7.3';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -261,6 +261,9 @@ function annivOn(d){const out=[],y=d.getFullYear(),k=dKey(d);
    if(a.kind==='wedding'&&n>0){full=`결혼 ${n}주년`;sh=`${n}주년`}
    else if(a.kind==='birth'&&n!=null&&n>=0)full+=n===0?' (태어난 날)':n===1?' (첫 돌)':` (만 ${n}세)`;
    out.push({e:a.emoji||'🎂',full,sh,a})}
+  // 아기 일수: 태어난 날 = 1일, 첫 돌 전까지 50일 단위, 그 뒤 100일 단위 (예: 50일, 100일, 150일 … 300일, 350일, 400일, 500일 …)
+  if(a.count_days&&a.base_year&&!a.lunar){const b=new Date(a.base_year,a.m-1,a.d),n=dayN(b,d)+1,first=new Date(a.base_year+1,a.m-1,a.d);
+   if(n>1&&(d<first?n%50===0:n%100===0)){const lb=annShort(a);out.push({e:'👶',full:`${lb} ${n.toLocaleString()}일`+(n===100?' (백일)':''),sh:n===100?'백일':`${n}일`,a})}}
   // 결혼(또는 기준일 있는 기념일) 100일 단위 — 그날 = 1일
   if(a.kind==='wedding'&&a.base_year&&!a.lunar){const n=dayN(new Date(a.base_year,a.m-1,a.d),d)+1;if(n>1&&n%100===0)out.push({e:a.emoji||'💍',full:`결혼 ${n.toLocaleString()}일`,sh:`${n.toLocaleString()}일`,a})}});
  return out}
@@ -654,7 +657,7 @@ function annivSec(){const t=new Date(),box=sec('🎉 기념일');
  box.append(h('button',{class:'btn w',style:'margin-top:8px',onclick:()=>openAnniv(null)},'＋ 기념일 추가'));return box}
 async function delAnniv(a){if(!confirm(`'${a.name}' 기념일을 지울까요?`))return;try{await rpc('delete_anniv',{p_code:dev.code,p_id:a.id,p_by:dev.who||null});ANNIV=ANNIV.filter(x=>x.id!==a.id);LS.set('bg_anniv',ANNIV);renderTab();toast('🗑 지웠어요')}catch(e){alert(e.message)}}
 async function lunarDates(m,d){const y=new Date().getFullYear();const r=await fetch(dev.url.replace(/\/$/,'')+'/functions/v1/lunar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{m,d}],from:y-1,to:2050})});const j=await r.json();if(!r.ok||!j[0])throw new Error('음력 계산 실패');return j[0].dates}
-function openAnniv(a){let name=a?a.name:'',emoji=a?a.emoji:'🎂',kind=a?a.kind:'birth',m=a?a.m:new Date().getMonth()+1,d=a?a.d:new Date().getDate(),lunar=a?a.lunar:false,by=a?a.base_year:null;
+function openAnniv(a){let name=a?a.name:'',emoji=a?a.emoji:'🎂',kind=a?a.kind:'birth',cd=a?!!a.count_days:false,m=a?a.m:new Date().getMonth()+1,d=a?a.d:new Date().getDate(),lunar=a?a.lunar:false,by=a?a.base_year:null;
  const body=h('div',{});
  const draw=()=>{const nb=h('div',{class:'mrow',onclick:()=>{const v=prompt('이름 (예: 승재 생일)',name);if(v!=null){name=v.trim();draw()}}},h('span',{},'✏️'),h('span',{class:'mt'+(name?'':' ph')},name||'이름 (누르면 입력)'));
   const ms=h('select',{onchange:e=>{m=+e.target.value;draw()}},...Array.from({length:12},(_,i)=>h('option',{value:i+1,selected:m===i+1},(i+1)+'월')));
@@ -666,11 +669,12 @@ function openAnniv(a){let name=a?a.name:'',emoji=a?a.emoji:'🎂',kind=a?a.kind:
    h('div',{class:'sublbl'},'날짜'),h('div',{class:'chips'},h('button',{class:'chip'+(!lunar?' on':''),onclick:()=>{lunar=false;draw()}},'양력'),h('button',{class:'chip'+(lunar?' on':''),onclick:()=>{lunar=true;if(d>30)d=30;draw()}},'음력')),
    h('div',{style:'display:flex;gap:8px'},ms,ds),
    lunar?h('div',{class:'hint'},'음력은 해마다 양력 날짜를 자동으로 계산해서 달력에 넣어요 (윤달 제외).'):'',
+   kind==='birth'&&!lunar?h('label',{class:'tgl'},h('input',{type:'checkbox',checked:cd,onchange:e=>{cd=e.target.checked}}),'아기 일수 표시 (돌 전 50일, 이후 100일 단위 · 태어난 해 필요)'):'',
    h('div',{class:'sublbl'},kind==='wedding'?'결혼한 해 (D+일수·주년 계산)':kind==='birth'?'태어난 해 (나이 표시, 선택)':'시작한 해 (선택)'),ys)};
  draw();
  sheet(a?'🎉 기념일 수정':'🎉 기념일 추가',body,[a?h('button',{class:'btn red',style:'flex:0 0 80px',onclick:async()=>{closeSheet();delAnniv(a)}},'삭제'):h('button',{class:'btn',onclick:closeSheet},'취소'),
   h('button',{class:'btn pri',onclick:async()=>{if(!name){alert('이름을 넣어 주세요');return}
-   try{const dates=lunar?await lunarDates(m,d):null;const r=await rpc('save_anniv',{p_code:dev.code,p_id:a?a.id:null,p_name:name,p_emoji:emoji,p_kind:kind,p_m:m,p_d:d,p_lunar:lunar,p_base_year:by,p_dates:dates,p_by:dev.who||null});
+   try{const dates=lunar?await lunarDates(m,d):null;const r=await rpc('save_anniv',{p_code:dev.code,p_id:a?a.id:null,p_name:name,p_emoji:emoji,p_kind:kind,p_m:m,p_d:d,p_lunar:lunar,p_base_year:by,p_dates:dates,p_by:dev.who||null,p_count_days:cd});
     const row=Array.isArray(r)?r[0]:r;ANNIV=a?ANNIV.map(x=>x.id===a.id?row:x):[...ANNIV,row];LS.set('bg_anniv',ANNIV);closeSheet();renderTab();toast('🎉 저장했어요')}catch(e){alert('저장 실패: '+e.message)}}},'저장')])}
 function renderSettings(p){
  // 연결
