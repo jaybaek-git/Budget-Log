@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.7.1';
+const APP_VERSION='v1.7.2';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -255,7 +255,7 @@ const dayN=(a,b)=>Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())
 const annShort=a=>a.name.replace(/\s*(생일|생신)$/,'').replace(/(장로님|권사님|집사님|여사님)$/,'');
 function annivOn(d){const out=[],y=d.getFullYear(),k=dKey(d);
  ANNIV.forEach(a=>{let hit=false;
-  if(a.lunar)hit=!!(a.dates&&a.dates[y]===k);
+  if(a.lunar)hit=!!(a.dates&&(a.dates[y]===k||a.dates[y-1]===k));   // 음력 11·12월은 다음 해 양력 1·2월이 될 수 있음
   else{const dd=(a.m===2&&a.d===29&&dim(new Date(y,1,1))<29)?28:a.d;hit=d.getMonth()+1===a.m&&d.getDate()===dd}
   if(hit){const n=a.base_year?y-a.base_year:null;let full=a.name,sh=annShort(a);
    if(a.kind==='wedding'&&n>0){full=`결혼 ${n}주년`;sh=`${n}주년`}
