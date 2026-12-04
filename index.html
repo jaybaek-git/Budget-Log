@@ -107,7 +107,7 @@ html.lock,html.lock body{overflow:hidden}
 .cal .d{background:var(--card);border-radius:8px;min-height:58px;padding:4px 3px;display:flex;flex-direction:column;gap:1px;font-size:10.5px;overflow:hidden;border:1.5px solid transparent}
 .cal .d .n{font-size:12px;font-weight:700}.cal .d.t{border-color:var(--acc);background:var(--today)}
 .cal .d .o{color:var(--out);font-weight:600;white-space:nowrap}.cal .d .i{color:var(--in);font-weight:600;white-space:nowrap}
-.cal .d.x{background:none}
+.cal .d.x{background:none}.cal .d.hol{background:#ff6b6b1f}.cal .d .hn{color:#ff6b6b;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sun{color:#ff6b6b}.sat{color:#5b8def}.shift{color:var(--sub);font-size:11px;font-weight:400}
 svg text{font-family:inherit}
 .tgl{display:flex;align-items:center;gap:8px;margin:8px 0}.tgl input{width:22px;height:22px}
@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.5.9';
+const APP_VERSION='v1.6';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -530,7 +530,7 @@ function renderCal(p){const n=dim(view),first=new Date(view.getFullYear(),view.g
  // 달력 아래 내역: today=처음엔 오늘(이번 달만) / month=처음엔 달 전체 / popup=날짜 누르면 팝업 (폰별 설정 bg_calmode)
  const effSel=calMode()==='popup'||calSel==='all'?null:(calSel??(calMode()==='today'&&isCurM?today.getDate():null));
  for(let d=1;d<=n;d++){const b=by[d],wd=(first+d-1)%7,isT=sameM(view,today)&&d===today.getDate();
-  const isS=effSel===d;grid.append(h('div',{class:'d'+(isT?' t':'')+(isS?' sel':''),onclick:()=>{if(calMode()==='popup'){openDay(new Date(view.getFullYear(),view.getMonth(),d));return}calSel=effSel===d?(calMode()==='today'?'all':null):d;renderTab()}},h('span',{class:'n '+(wd===0||holName(new Date(view.getFullYear(),view.getMonth(),d))?'sun':wd===6?'sat':'')},d),
+  const isS=effSel===d,hn=holName(new Date(view.getFullYear(),view.getMonth(),d));grid.append(h('div',{class:'d'+(isT?' t':'')+(isS?' sel':'')+(hn?' hol':''),onclick:()=>{if(calMode()==='popup'){openDay(new Date(view.getFullYear(),view.getMonth(),d));return}calSel=effSel===d?(calMode()==='today'?'all':null):d;renderTab()}},h('span',{class:'n '+(wd===0||hn?'sun':wd===6?'sat':'')},d),hn?h('span',{class:'hn'},hn.replace(/^대체공휴일.*/,'대체휴일')):null,
    b&&b.o?h('span',{class:'o'},'-'+short(b.o)):null,b&&b.i?h('span',{class:'i'},'+'+short(b.i)):null,b&&b.f?h('span',{class:'f'},'🔁'+b.f):null))}
  const out=sumK(m,'out'),days=Object.values(by).filter(x=>x.o&&x.o>0).length;
  p.append(h('div',{class:'sec',style:'padding:8px;margin-bottom:0'},grid));

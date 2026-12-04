@@ -1,7 +1,7 @@
 # 가계부(Budget-Log) 인수인계 메모
 
 > 새 대화에서: "jaybaek-git/Budget-Log 의 HANDOFF.md 먼저 읽고 시작해 줘"
-> 마지막 버전: **v1.5.9** (2026-12-04) — Baby-Log 구조를 그대로 따라 만듦
+> 마지막 버전: **v1.6** (2026-12-04) — Baby-Log 구조를 그대로 따라 만듦
 
 ## 1. 무엇
 - 부부 공유 가계부 웹앱 (PWA). https://jaybaek-git.github.io/Budget-Log/ (GitHub Pages, `main` 루트)
@@ -28,7 +28,7 @@
 - 무료 플랜 활성 프로젝트 2개 제한 → Baby-Log와 이 프로젝트 2개 사용 중
 - 테이블: `tx`(kind, amount, cat, **sub**, at, memo, created_by, fixed_id), `fixed`(day, last_month …), `app_config`, `app_secret`(가족 코드·VAPID), `app_state`(edge_url, 예산 알림 단계), `push_subs`, `push_queue`
 - RLS 켜고 직접 접근 막음 → `SECURITY DEFINER` RPC + `_chk(가족코드)`
-- 테이블 `holidays`(d, name): 공휴일 2026~2027 (우주항공청 월력요항). **해마다 6월 말쯤 다음 해 공휴일을 추가해야 함**
+- 테이블 `holidays`(d, name): 공휴일 2026~2027 (우주항공청 월력요항). v1.6부터 구글 캘린더에서 매달 자동 추가(그래도 월력요항 나오면 한 번 확인 권장)
 - `fixed.business_day`: 켜면 주말·공휴일일 때 다음 영업일에 기록 (`_next_bizday`, `_fixed_day(f, m)`)
 - RPC: list_holidays, add_tx, update_tx(p_by), delete_tx(p_by), list_tx, import_tx, recent_log, month_totals, backup_now, list_backups, restore_backup, unskip_fixed, get_config, set_config, list_fixed, save_fixed, delete_fixed, save_push_sub, delete_push_sub, get_vapid_public, test_push
 - 트리거 `_tx_notify`: 이번 달 기록이면 상대방 알림(본인 제외) + 예산 80/100% 알림(달마다 1번씩)
@@ -46,6 +46,7 @@
 - 할부, 월 시작일(월급날 기준) 설정, 연간 통계
 
 ## 6. 버전 기록
+- v1.6 (12/04) 달력 공휴일 이름(날짜 밑, 대체공휴일→'대체휴일')·옅은 빨강 칸. 공휴일 자동 업데이트(supabase_v1.6_holiday_sync.sql): 매달 1일 KST 04:00 pg_net으로 구글 '대한민국의 휴일' ICS 받고 04:15 _holiday_sync()가 올해~2년 뒤 '공휴일'만 반영. 직접 넣은 날짜(src=manual, 월력요항)는 안 건드리고 src=google 행만 추가·갱신·삭제. 상태: app_state.hol_synced/hol_added. 12/04 첫 동기화로 2028년 15일 추가(구글 데이터라 설 연휴 1/25·추석 대체휴일 등 빠진 게 있을 수 있음 → 2027년 6월 월력요항 나오면 확인)
 - v1.5.9 (12/04) 고정지출과 할부 분리 + 합계 함께: isFx는 할부 제외, month_cat_totals fixed_sum도 할부 제외(supabase_v1.5.9_fixed_excl_inst.sql). 내역 탭 맨 위 "매달 나가는 돈 = 🔁 고정 + 💳 할부" 줄, 요약 카드 고정·할부·변동 3칸, 통계 카테고리 아래 같은 합계 줄, 설정 "매달 고정지출 ○ · 할부 ○ · 합계 ○"
 - v1.5.8 (12/04) 구분 정리(사용자): '할부'로 입력한 것만 할부, '언제까지 매달 반복'(포르쉐 파이낸셜 등)은 고정지출 → isInstF=inst_n, isInstTx=메모 "(할부". 할부 2회차부터는 매달 말일에 기록(fixed.day=31), 기존 할부·12월 기록도 12/31로 옮김 (supabase_v1.5.8_inst_monthend.sql). 할부 금액은 고정지출 합계에 포함 유지
 - v1.5.7 (12/04) "📅 앞으로 나갈 할부"를 접힌 줄로 다시 넣음(누르면 달별 펼침, bg_planopen) — 내역 탭 할부 카드(이번 달 볼 때)·설정 진행 중인 할부 칸
