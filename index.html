@@ -139,7 +139,7 @@ html[data-theme=light] .bdg.f{color:#5E5AB8}html[data-theme=light] .bdg.p{color:
 <script>window.addEventListener('error',e=>{const b=document.getElementById('errbox');b.style.display='block';b.textContent+='⚠️ 오류: '+e.message+' ('+(e.lineno||'')+')\n'});
 window.addEventListener('unhandledrejection',e=>{const b=document.getElementById('errbox');b.style.display='block';b.textContent+='⚠️ 오류: '+(e.reason&&e.reason.message||e.reason)+'\n'});</script>
 <div class="topbar">
- <header><div class="ttl" onclick="openLog()"><h1 id="title">가계부</h1><div id="lastUp" class="lastup"></div></div><button class="hb" onclick="refresh(true)" aria-label="새로고침">⟳</button><div class="sync"><span class="dot" id="dot"></span><span id="synctxt">로컬</span></div></header>
+ <header><div class="ttl" onclick="openLog()"><h1 id="title">가계부</h1><div id="lastUp" class="lastup"></div></div><button class="hb" onclick="openSearch()" aria-label="검색">🔍</button><button class="hb" onclick="refresh(true)" aria-label="새로고침">⟳</button><div class="sync"><span class="dot" id="dot"></span><span id="synctxt">로컬</span></div></header>
  <div class="mnav"><button onclick="slideMonth(-1)">◀</button><div class="mt" id="mtitle"></div><button id="nowB" class="now" onclick="goNow()">이번 달</button><button onclick="slideMonth(1)">▶</button></div>
 </div>
 <div id="track"><div id="pg">
@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.7.4';
+const APP_VERSION='v1.7.5';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -357,6 +357,40 @@ const LOGA={add:'추가',edit:'수정',del:'삭제',fixed:'',import:'',backup:''
 function agoT(t){const m=Math.floor((Date.now()-new Date(t))/6e4);if(m<1)return '방금';if(m<60)return m+'분 전';const hh=Math.floor(m/60);if(hh<24)return hh+'시간 전';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()}
 function renderLast(){const el=$('#lastUp');if(!remote()||!logs.length){el.textContent='';return}const l=logs[0];
  el.textContent=`${l.who||'누군가'} · ${agoT(l.at)} · ${LOGA[l.action]?LOGA[l.action]+' ':''}${(l.summary||'').replace(/^\d+\/\d+ /,'')}`+(logs.length>1?'  ›':'')}
+// 🔍 검색: 메모·세부항목·기록자·카테고리 이름으로 전체 기간 검색 (서버 search_tx / search_tx_sum)
+let srch={q:'',kind:null};
+function openSearch(q0){if(!remote()){alert('공유 연결 후 쓸 수 있어요');return}
+ const body=h('div',{}),res=h('div',{});let seq=0;
+ const ask=()=>{const v=prompt('검색어 (예: 쿠팡, 승재커피, 주유)',srch.q);if(v!=null){srch.q=v.trim();draw();run()}};
+ const recent=()=>LS.get('bg_srch',[]);
+ const draw=()=>{const top=(()=>{const m={};txs.forEach(x=>{const k=(x.memo||'').replace(/\s*\(.*\)\s*$/,'').trim();if(k&&k.length<=12)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0])})();
+  const sug=[...new Set([...recent(),...top])].slice(0,14);
+  body.replaceChildren(
+   h('div',{class:'mrow',onclick:ask},h('span',{},'🔍'),h('span',{class:'mt'+(srch.q?'':' ph')},srch.q||'검색어 (누르면 입력)'),srch.q?h('span',{style:'margin-left:auto;color:var(--sub)',onclick:e=>{e.stopPropagation();srch.q='';draw();res.replaceChildren()}},'✕'):''),
+   h('div',{class:'chips',style:'margin:6px 0'},[[null,'전체'],['out','지출'],['in','수입']].map(([k,t])=>h('button',{class:'chip'+(srch.kind===k?' on':''),onclick:()=>{srch.kind=k;draw();run()}},t))),
+   !srch.q&&sug.length?h('div',{},h('div',{class:'sublbl'},recent().length?'최근 검색 · 자주 쓴 메모':'자주 쓴 메모'),h('div',{class:'chips'},sug.map(t=>h('button',{class:'chip sub',onclick:()=>{srch.q=t;draw();run()}},t)))):'',
+   res)};
+ const run=async()=>{const q=srch.q;if(!q){res.replaceChildren();return}const my=++seq;res.replaceChildren(h('div',{class:'empty',style:'padding:14px'},'찾는 중…'));
+  const ql=q.toLowerCase(),cats=config.cats.filter(c=>c.name.toLowerCase().includes(ql)).map(c=>c.id);
+  const args={p_code:dev.code,p_q:q,p_cats:cats.length?cats:null,p_kind:srch.kind};
+  try{const [rows,sm]=await Promise.all([rpc('search_tx',{...args,p_limit:300}),rpc('search_tx_sum',args)]);if(my!==seq)return;
+   LS.set('bg_srch',[q,...recent().filter(x=>x!==q)].slice(0,6));
+   const S=(Array.isArray(sm)?sm[0]:sm)||{n:0};if(!rows||!rows.length){res.replaceChildren(h('div',{class:'empty',style:'padding:18px'},`'${q}' 기록이 없어요`));return}
+   const fd=x=>{const d=new Date(x);return`${String(d.getFullYear()).slice(2)}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`};
+   const last=new Date(S.last_at),ago=dayN(last,new Date());
+   const head=h('div',{class:'instinfo',style:'margin:8px 0'},
+    h('div',{class:'r'},h('span',{},`${(+S.n).toLocaleString()}건`+(cats.length?` (카테고리 '${cats.map(i=>C(i).name).join(', ')}' 포함)`:'')),h('b',{},+S.out_sum?'-'+won(+S.out_sum):'')),
+    +S.in_sum?h('div',{class:'r'},h('span',{},'수입'),h('b',{style:'color:#22C55E'},'+'+won(+S.in_sum))):'',
+    h('div',{class:'r'},h('span',{},'마지막'),h('span',{},`${fd(S.last_at)} (${ago>0?ago+'일 전':ago===0?'오늘':-ago+'일 뒤 예정'})`)),
+    h('div',{class:'r'},h('span',{},'처음'),h('span',{},fd(S.first_at))),
+    +S.n>rows.length?h('div',{class:'r'},h('span',{},`최근 ${rows.length}건만 아래에 보여요`),''):'');
+   const g={};rows.forEach(x=>{const d=new Date(x.at),k=`${d.getFullYear()}년 ${d.getMonth()+1}월`;(g[k]=g[k]||[]).push(x)});
+   res.replaceChildren(head,...Object.entries(g).flatMap(([k,a])=>[h('div',{class:'dh'},h('span',{},k),h('span',{},`${a.length}건 · -${won(a.filter(x=>x.kind==='out').reduce((s,x)=>s+ +x.amount,0))}`)),
+    ...a.map(x=>{const c=C(x.cat),d=new Date(x.at);return h('div',{class:'li'+(isFut(x)?' fut':''),onclick:()=>{closeSheet();openTx({tx:x})}},h('div',{class:'ic',style:`background:${c.color}33`},c.emoji),
+     h('div',{class:'m'},h('div',{class:'t'},x.memo||c.name),h('div',{class:'u'},[`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`,c.name+(x.sub?' · '+x.sub:''),x.created_by].filter(Boolean).join(' · '))),
+     h('div',{class:'amt '+x.kind},(x.kind==='in'?'+':'-')+won(+x.amount)))})]))}
+  catch(e){if(my===seq)res.replaceChildren(h('div',{class:'empty'},'검색 실패: '+e.message))}};
+ if(q0!=null)srch.q=q0;draw();sheet('🔍 검색',body,[h('button',{class:'btn',onclick:closeSheet},'닫기')]);if(srch.q)run();else setTimeout(ask,150)}
 function openLog(){if(!remote())return;
  sheet('🕘 최근 변경',h('div',{},logs.length?logs.map(l=>h('div',{class:'lg'},h('div',{class:'w'},agoT(l.at)),h('div',{class:'s'},h('b',{},l.who||'누군가'),' ',LOGA[l.action]||'',h('small',{},l.summary||'')))):h('div',{class:'empty'},'아직 변경 기록이 없어요')),[h('button',{class:'btn pri',onclick:closeSheet},'닫기')])}
 function renderAll(){pvVer++;schedulePrep();$('#title').textContent=config.title;renderLast();document.title=config.title;

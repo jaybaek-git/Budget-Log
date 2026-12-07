@@ -1,7 +1,7 @@
 # 가계부(Budget-Log) 인수인계 메모
 
 > 새 대화에서: "jaybaek-git/Budget-Log 의 HANDOFF.md 먼저 읽고 시작해 줘"
-> 마지막 버전: **v1.7.4** (2026-12-04) — Baby-Log 구조를 그대로 따라 만듦
+> 마지막 버전: **v1.7.5** (2026-12-08) — Baby-Log 구조를 그대로 따라 만듦
 
 ## 1. 무엇
 - 부부 공유 가계부 웹앱 (PWA). https://jaybaek-git.github.io/Budget-Log/ (GitHub Pages, `main` 루트)
@@ -46,6 +46,7 @@
 - 할부, 월 시작일(월급날 기준) 설정, 연간 통계
 
 ## 6. 버전 기록
+- v1.7.5 (12/08) 🔍 검색(헤더 돋보기): 전체 기간에서 메모·세부항목·기록자·카테고리 이름 검색, 전체/지출/수입, 건수·합계·마지막/처음 날짜, 달별 목록(최근 300건), 누르면 그 기록 열기, 최근 검색·자주 쓴 메모 칩 (supabase_v1.7.5_search.sql: search_tx, search_tx_sum)
 - (12/04) v1.8 달력 전용 화면은 사용자 요청으로 되돌림 → v1.7.4로 복구 (git revert)
 - v1.7.4 (12/04) 달력 위 D+일수 여러 개(anniv.pin, pin_anniv RPC): 결혼·예린 기본 켬, 기념일 편집 '달력 위에 D+일수 매일 보이기' 체크로 추가/제거. 둘째 줄 '다음 기념일'(누르면 이어서 2개) (supabase_v1.7.4_anniv_pin.sql)
 - v1.7.3 (12/04) 기념일 count_days(아기 일수): 태어난 날=1일, 첫 돌 전 50일 단위·이후 100일 단위로 달력에 👶 표시(100일=백일). 예린 켬. 기념일 편집에 토글 (supabase_v1.7.3_anniv_days.sql, save_anniv p_count_days)
