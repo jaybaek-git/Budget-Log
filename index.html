@@ -151,7 +151,7 @@ window.addEventListener('unhandledrejection',e=>{const b=document.getElementById
 </div><div id="pgL" class="pv"></div><div id="pgR" class="pv"></div></div>
 <div id="toast"></div>
 <script>
-const APP_VERSION='v1.7.5';
+const APP_VERSION='v1.7.6';
 const DEFAULT_CATS=[
  {"id": "food", "emoji": "🍽️", "name": "식비", "color": "#5CC88A", "kind": "out", "subs": ["외식", "배달", "장보기", "카페·간식", "술"]},
  {"id": "daily", "emoji": "🛒", "name": "생필품", "color": "#EE8F5A", "kind": "out", "subs": ["마트", "생활용품", "온라인쇼핑"]},
@@ -843,7 +843,31 @@ function swipeRow(front,onEdit,onDel){const W=144;
  return wrap}
 async function delFixed(f,after){const c=C(f.cat);if(!confirm(`'${f.memo||c.name}' 고정 항목을 지울까요?\n(지난 기록은 남고, 아직 안 된 예정 기록은 지워져요. 끝나는 날만 정하려면 ✏️ 편집 → "언제까지"를 쓰세요)`))return;
  try{await rpc('delete_fixed',{p_code:dev.code,p_id:f.id,p_by:dev.who||null});after&&after();await refresh();toast('🗑 지웠어요')}catch(e){alert(e.message)}}
-function openFixed(f){const cm=dKey(mStart(new Date())).slice(0,7);
+// 💳 할부 편집: 결제 총액·개월·이름·카테고리 (월 납부액은 다시 계산, 나머지 원은 1회차). 이미 기록된 회차도 같이 고침
+function openInst(f){let cat=f.cat,sub=f.sub||'',memo=f.memo||'',n=f.inst_n;
+ const total0=+f.inst_total||(+f.amount*f.inst_n);const ap=amountPad(total0,()=>drawInfo&&drawInfo());
+ const catRow=h('div',{class:'hs'}),subRow=h('div',{}),memoRow=h('div',{}),mRow=h('div',{}),info=h('div',{});
+ const drawCats=()=>catRow.replaceChildren(...visCats('out').map(c=>h('button',{class:'chip'+(c.id===cat?' on':''),onclick:()=>{if(cat!==c.id)sub='';cat=c.id;drawCats();drawSub()}},c.emoji+' '+c.name)));
+ const drawSub=()=>{const subs=(C(cat).subs||[]).slice();if(sub&&!subs.includes(sub))subs.push(sub);subRow.replaceChildren(...(subs.length?[h('div',{class:'sublbl'},'세부 항목 (선택)'),h('div',{class:'hs'},subs.map(x=>h('button',{class:'chip sub'+(x===sub?' on':''),onclick:()=>{sub=sub===x?'':x;drawSub()}},x)))]:[]))};
+ const drawMemo=()=>memoRow.replaceChildren(h('div',{class:'mrow',onclick:()=>{const v=prompt('이름 (예: 쩡핸드폰)',memo);if(v!==null){memo=v.trim();drawMemo();drawInfo()}}},h('span',{},'📝'),h('span',{class:'mt'+(memo?'':' ph')},memo||'이름 (누르면 입력)')));
+ var drawInfo=()=>{const P=[2,3,6,10,12,24],other=!P.includes(n);
+  const sel=h('select',{class:'instsel',onchange:e=>{n=+e.target.value;drawInfo()}},h('option',{value:'',disabled:true,selected:!other},'기타 ▾'),...Array.from({length:59},(_,i)=>i+2).map(k=>h('option',{value:k,selected:other&&k===n},k+'개월')));
+  if(other)sel.style.borderColor='var(--acc,#FFD54A)';
+  mRow.replaceChildren(h('div',{class:'sublbl'},'할부 개월'),h('div',{class:'chips',style:'margin:0 0 4px'},...P.map(k=>h('button',{class:'chip sub'+(k===n?' on':''),onclick:()=>{n=k;drawInfo()}},k+'개월')),sel));
+  const T=ap.get(),per=Math.floor(T/n),first=T-per*(n-1),[y,m]=f.start_month.split('-').map(Number),last=new Date(y,m-1+n-1,1),chg=T!==total0||n!==f.inst_n;
+  info.replaceChildren(h('div',{class:'instinfo'},
+   h('div',{class:'r'},h('span',{},'1회차'),h('b',{},won(first))),
+   h('div',{class:'r'},h('span',{},`2~${n}회차 (매달 말일)`),h('b',{},won(per)+'씩')),
+   h('div',{class:'r'},h('span',{},'기간'),h('span',{},`${String(y).slice(2)}.${pad(m)} ~ ${String(last.getFullYear()).slice(2)}.${pad(last.getMonth()+1)}`)),
+   chg?h('div',{class:'r'},h('span',{},'바뀌기 전'),h('span',{},`${won(total0)} · ${f.inst_n}개월 (월 ${won(+f.amount)})`)):''),
+   chg?h('div',{class:'hint'},'저장하면 이미 기록된 회차 금액도 새 금액으로 고쳐져요.'+(n<f.inst_n?` ${n}회차를 넘는 기록은 지워져요.`:'')):'')};
+ drawCats();drawSub();drawMemo();drawInfo();
+ const save=async()=>{const T=ap.get();if(!(T>0)){alert('결제 총액을 넣어 주세요');return}
+  try{await rpc('update_installment',{p_code:dev.code,p_id:f.id,p_total:T,p_n:n,p_cat:cat,p_sub:sub||null,p_memo:memo||null,p_by:dev.who||null});closeSheet();await refresh();toast('💳 할부 저장됨')}catch(e){alert('저장 실패: '+e.message)}};
+ sheet('💳 할부 수정',h('div',{},catRow,subRow,memoRow,h('div',{class:'sublbl'},'결제 총액'),ap.el,mRow,info,
+  h('button',{class:'btn w',style:'margin:8px 0 0',onclick:()=>{closeSheet();payoffInst(f)}},'💳 남은 할부 한 번에 갚기 (완납)')),
+  [h('button',{class:'btn red',style:'flex:0 0 80px',onclick:()=>delFixed(f,closeSheet)},'삭제'),h('button',{class:'btn pri',onclick:save},'저장')])}
+function openFixed(f){if(f&&f.inst_n)return openInst(f);const cm=dKey(mStart(new Date())).slice(0,7);
  let kind=f?f.kind:'out',cat=f?f.cat:(visCats('out').find(c=>c.id==='util')||visCats('out')[0]).id,sub=f?f.sub||'':'',memo=f?f.memo||'':'',day=f?f.day:new Date().getDate(),active=f?f.active:true,biz=f?!!f.business_day:false;
  let start=f&&f.start_month?f.start_month.slice(0,7):cm,end=f&&f.end_month?f.end_month.slice(0,10):'';
  const ap=amountPad(f?+f.amount:0);const catRow=h('div',{class:'hs'}),subRow=h('div',{}),memoRow=h('div',{}),seg=h('div',{class:'seg',style:'margin:0 0 6px'}),endRow=h('div',{});
